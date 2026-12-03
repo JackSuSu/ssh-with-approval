@@ -15,6 +15,7 @@ export interface AuditEntry {
   result: string;
   sessionId?: string;
   approvalId?: string;
+  planId?: string;
 }
 
 export function defaultAuditPath(): string {
@@ -53,7 +54,7 @@ export class AuditLog {
     await chmod(this.filePath, 0o600).catch(() => undefined);
   }
 
-  async tail(limit: number, sessionId?: string): Promise<AuditEntry[]> {
+  async tail(limit: number, sessionId?: string, planId?: string): Promise<AuditEntry[]> {
     const capped = Math.min(200, Math.max(1, limit));
     let info;
     try {
@@ -73,6 +74,7 @@ export class AuditLog {
         try {
           const parsed = JSON.parse(line) as AuditEntry;
           if (sessionId && parsed.sessionId !== sessionId) continue;
+          if (planId && parsed.planId !== planId) continue;
           entries.push(parsed);
         } catch {
           // Skip a torn line at the start of a partial tail read.

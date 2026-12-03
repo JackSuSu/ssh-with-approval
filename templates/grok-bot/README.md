@@ -12,7 +12,7 @@ This template has no custom code and no credentials. Grok Bot templates cannot c
 
 ## What the assistant does
 
-Connect to one host. Read command output and logs. Explain the diagnosis. Suggest the next command. Execute a mutating or destructive command only after the human approves that exact command.
+Connect to one host. Read command output and logs. Explain the diagnosis. Suggest the next command. For a change on one or more hosts, propose the exact plan and execute it only after the human approves that plan. Do not run the stdio server on the Bot's cloud computer.
 
 ## What the operator sets up outside the template
 

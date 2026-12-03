@@ -40,7 +40,7 @@ describe("MCP tools", () => {
     try {
       const listed = await client.listTools();
       const names = listed.tools.map((tool) => tool.name).sort();
-      assert.deepEqual(names, ["ssh_approve", "ssh_audit_log", "ssh_connect", "ssh_disconnect", "ssh_exec", "ssh_sessions"]);
+      assert.deepEqual(names, ["ssh_apply", "ssh_approve", "ssh_audit_log", "ssh_connect", "ssh_disconnect", "ssh_exec", "ssh_plan", "ssh_sessions"]);
 
       const connected = jsonOf(await client.callTool({
         name: "ssh_connect",

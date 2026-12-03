@@ -1,7 +1,7 @@
 {
   "name": "ssh-with-approval",
-  "version": "1.0.0",
-  "description": "SSH with Approval: a local MCP server for SSH with risk classification, human approval, and an audit log.",
+  "version": "2.0.0",
+  "description": "SSH with Approval: local SSH for one-host diagnosis and approved changes across one or more hosts.",
   "type": "module",
   "license": "MIT",
   "engines": {

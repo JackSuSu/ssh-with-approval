@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { AuditLog, type ApprovalDecision, type AuditEntry } from "./audit.js";
 import { classifyCommand, type RiskAssessment, type RiskLevel } from "./classify.js";
+import { hostKey, MAX_PLAN_HOSTS, MAX_PLAN_STEPS, maxRisk, planFingerprint, sameList, validWorkflow, type PlanFailureMode } from "./plan.js";
 import { PRODUCT_NAME } from "./product.js";
 import { commandEmbedsSecret, redact } from "./redact.js";
 import type { ExecResult, SshConnectOptions, SshConnection, SshTransport } from "./transport.js";
@@ -9,7 +10,7 @@ const MAX_COMMAND_CHARS = 16_384;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_TIMEOUT_MS = 120_000;
 const DEFAULT_APPROVAL_TTL_MS = 5 * 60 * 1000;
-const DEFAULT_MAX_SESSIONS = 8;
+const DEFAULT_MAX_SESSIONS = 32;
 
 export interface ConnectInput {
   host: string;
@@ -72,6 +73,101 @@ interface Pending {
   expiresAt: number;
 }
 
+export interface PlanHostInput {
+  sessionId?: string;
+  host?: string;
+  port?: number;
+  username?: string;
+  privateKeyPath?: string;
+  useAgent?: boolean;
+  knownHostsPath?: string;
+}
+
+export interface PlanStepInput {
+  command: string;
+  cwd?: string;
+  timeoutMs?: number;
+}
+
+export interface PlanInput {
+  hosts: PlanHostInput[];
+  steps: PlanStepInput[];
+  /** Label for a later workflow, such as rolling-restart. The executor runs the steps as given. */
+  workflow?: string;
+  /** continue runs the remaining hosts after a failure. stop ends the plan at the first failed step. */
+  onFailure?: PlanFailureMode;
+}
+
+export interface PlanApplyInput {
+  planId: string;
+  decision: "approve" | "deny";
+  /** When present, must match the stored commands in order. A difference does not run. */
+  commands?: string[];
+  /** When present, must match the stored host keys in order. A difference does not run. */
+  hosts?: string[];
+}
+
+export interface PlanStepResult {
+  command: string;
+  status: "ok" | "failed" | "skipped";
+  exitCode: number | null;
+  stdout?: string;
+  stderr?: string;
+  message?: string;
+}
+
+export interface PlanHostResult {
+  host: string;
+  port: number;
+  user: string;
+  sessionId?: string;
+  ok: boolean;
+  steps: PlanStepResult[];
+}
+
+export interface PlanView {
+  status: "approval_required" | "ready" | "ran" | "denied" | "expired" | "error" | "mismatch";
+  planId?: string;
+  workflow?: string;
+  onFailure?: PlanFailureMode;
+  risk?: RiskLevel;
+  reasons?: string[];
+  hosts?: Array<{ key: string; host: string; port: number; user: string; sessionId?: string }>;
+  steps?: Array<{ command: string; cwd?: string; risk: RiskLevel }>;
+  fingerprint?: string;
+  expiresAt?: string;
+  approval?: ApprovalDecision;
+  results?: PlanHostResult[];
+  message?: string;
+}
+
+interface StoredPlanHost {
+  sessionId?: string;
+  host: string;
+  port: number;
+  username: string;
+  connect?: ConnectInput;
+}
+
+interface StoredPlanStep {
+  command: string;
+  cwd?: string;
+  remoteCommand: string;
+  timeoutMs: number;
+  risk: RiskAssessment;
+}
+
+interface StoredPlan {
+  id: string;
+  workflow: string;
+  onFailure: PlanFailureMode;
+  hosts: StoredPlanHost[];
+  steps: StoredPlanStep[];
+  risk: RiskAssessment;
+  fingerprint: string;
+  expiresAt: number;
+}
+
 export interface GatewayOptions {
   transport: SshTransport;
   audit: AuditLog;
@@ -101,6 +197,7 @@ function validUser(username: string): boolean {
 export class Gateway {
   private readonly sessions = new Map<string, Session>();
   private readonly pending = new Map<string, Pending>();
+  private readonly plans = new Map<string, StoredPlan>();
   private readonly now: () => Date;
   private readonly approvalTtlMs: number;
   private readonly maxSessions: number;
@@ -128,8 +225,8 @@ export class Gateway {
     return { host: session.host, port: session.port, user: session.username };
   }
 
-  async readAudit(limit: number, sessionId?: string): Promise<AuditEntry[]> {
-    return this.options.audit.tail(limit, sessionId);
+  async readAudit(limit: number, sessionId?: string, planId?: string): Promise<AuditEntry[]> {
+    return this.options.audit.tail(limit, sessionId, planId);
   }
 
   async connect(input: ConnectInput): Promise<Outcome> {
@@ -422,6 +519,7 @@ export class Gateway {
     timeoutMs: number,
     approval: ApprovalDecision,
     approvalId?: string,
+    planId?: string,
   ): Promise<Outcome> {
     let result: ExecResult;
     try {
@@ -434,6 +532,7 @@ export class Gateway {
         approval,
         result: `exec failed: ${message}`,
         approvalId,
+        planId,
       });
       return {
         status: "error",
@@ -451,7 +550,7 @@ export class Gateway {
     const stdout = redact(result.stdout);
     const stderr = redact(result.stderr);
     const summary = summarize(result.exitCode, result.timedOut, result.truncated, stdout, stderr);
-    await this.record(session, { command, risk: risk.level, approval, result: summary, approvalId });
+    await this.record(session, { command, risk: risk.level, approval, result: summary, approvalId, planId });
     return {
       status: "ran",
       sessionId: session.id,
@@ -487,9 +586,363 @@ export class Gateway {
     }
   }
 
+  /**
+   * Store a change plan. Nothing is connected and nothing is executed.
+   * Mutating and destructive plans stay pending until decidePlan approves them.
+   */
+  async proposePlan(input: PlanInput): Promise<PlanView> {
+    const workflow = input.workflow ?? "change";
+    const onFailure = input.onFailure ?? "continue";
+    if (!validWorkflow(workflow)) {
+      return { status: "error", message: "workflow must be a short lowercase name, such as change or rolling-restart." };
+    }
+    if (onFailure !== "continue" && onFailure !== "stop") {
+      return { status: "error", message: "onFailure must be continue or stop." };
+    }
+    if (!input.hosts?.length || input.hosts.length > MAX_PLAN_HOSTS) {
+      return { status: "error", message: `A plan needs 1 to ${MAX_PLAN_HOSTS} hosts.` };
+    }
+    if (!input.steps?.length || input.steps.length > MAX_PLAN_STEPS) {
+      return { status: "error", message: `A plan needs 1 to ${MAX_PLAN_STEPS} steps.` };
+    }
+
+    const hosts: StoredPlanHost[] = [];
+    const seen = new Set<string>();
+    for (const target of input.hosts) {
+      const resolved = this.resolvePlanHost(target);
+      if ("error" in resolved) return { status: "error", message: resolved.error };
+      const key = hostKey(resolved.host);
+      if (seen.has(key)) return { status: "error", message: `Host ${key} is listed twice.` };
+      seen.add(key);
+      hosts.push(resolved.host);
+    }
+
+    const steps: StoredPlanStep[] = [];
+    for (const step of input.steps) {
+      const command = step.command;
+      if (typeof command !== "string" || command.trim().length === 0) {
+        return { status: "error", message: "A plan step is missing its command." };
+      }
+      if (command.length > MAX_COMMAND_CHARS || command.includes("\0") || step.cwd?.includes("\0")) {
+        return { status: "error", message: "A plan step is too long or contains a null byte." };
+      }
+      if (commandEmbedsSecret(command)) {
+        await this.auditPlan({
+          host: hosts.map((host) => host.host).join(","),
+          user: planUser(hosts),
+          command: "(refused secret on command line)",
+          risk: "destructive",
+          approval: "denied",
+          result: "plan not stored; a step contained a secret",
+        });
+        return {
+          status: "error",
+          message: "A plan step looks like it contains a password, token, or private key. The plan was not stored and the secret was not written down.",
+        };
+      }
+      const risk = classifyCommand(command);
+      if (risk.interactive) {
+        return {
+          status: "error",
+          risk: risk.level,
+          reasons: risk.reasons,
+          message: "A plan step waits for a terminal. SSH with Approval only runs non-interactive commands. The plan was not stored.",
+        };
+      }
+      let remote: string;
+      try {
+        remote = remoteCommand(command, step.cwd);
+      } catch (error) {
+        return { status: "error", message: error instanceof Error ? error.message : "bad cwd" };
+      }
+      steps.push({ command, cwd: step.cwd, remoteCommand: remote, timeoutMs: clampTimeout(step.timeoutMs), risk });
+    }
+
+    const level = maxRisk(steps.map((step) => step.risk.level));
+    const reasons = unique(steps.flatMap((step) => step.risk.reasons));
+    const plan: StoredPlan = {
+      id: randomBytes(16).toString("hex"),
+      workflow,
+      onFailure,
+      hosts,
+      steps,
+      risk: { level, reasons, interactive: false },
+      fingerprint: planFingerprint({ workflow, onFailure, hosts, steps }),
+      expiresAt: this.now().getTime() + this.approvalTtlMs,
+    };
+    this.plans.set(plan.id, plan);
+    const approval: ApprovalDecision = level === "read-only" ? "not_required" : "pending";
+    await this.auditPlan({
+      host: hosts.map((host) => host.host).join(","),
+      user: planUser(hosts),
+      command: planCommand(plan),
+      risk: level,
+      approval,
+      result: level === "read-only" ? "not executed; read-only plan is waiting for ssh_apply" : "not executed; waiting for approval of this exact plan",
+      planId: plan.id,
+    });
+    return this.planView(plan, level === "read-only" ? "ready" : "approval_required", {
+      approval,
+      message: level === "read-only"
+        ? "Nothing has run. This plan is read-only. Call ssh_apply to run these exact steps."
+        : "Nothing has run. Ask the human to approve this exact plan, then call ssh_apply. A different command or host list needs a new plan.",
+    });
+  }
+
+  /**
+   * Approve, deny, or reject a plan. A mismatched command list or host list
+   * does not run and does not consume the plan. Deny, expiry, and a completed
+   * run cannot be reused.
+   */
+  async decidePlan(input: PlanApplyInput): Promise<PlanView> {
+    const plan = this.plans.get(input.planId);
+    if (!plan) {
+      return { status: "error", planId: input.planId, message: "Unknown or already used plan. Propose it again." };
+    }
+    if (input.commands && !sameList(input.commands, plan.steps.map((step) => step.command))) {
+      return this.rejectPlanMismatch(plan, "Those commands are not the stored plan. Nothing ran. Propose a new plan to change the commands.");
+    }
+    if (input.hosts && !sameList(input.hosts, plan.hosts.map((host) => hostKey(host)))) {
+      return this.rejectPlanMismatch(plan, "That host list is not the stored plan. Nothing ran. Propose a new plan to change the hosts.");
+    }
+    if (this.now().getTime() > plan.expiresAt) {
+      this.plans.delete(plan.id);
+      await this.auditPlan({
+        host: plan.hosts.map((host) => host.host).join(","),
+        user: planUser(plan.hosts),
+        command: planCommand(plan),
+        risk: plan.risk.level,
+        approval: "expired",
+        result: "not executed; plan approval expired",
+        planId: plan.id,
+      });
+      return this.planView(plan, "expired", { approval: "expired", message: "The plan expired. Nothing ran." });
+    }
+    if (input.decision === "deny") {
+      this.plans.delete(plan.id);
+      await this.auditPlan({
+        host: plan.hosts.map((host) => host.host).join(","),
+        user: planUser(plan.hosts),
+        command: planCommand(plan),
+        risk: plan.risk.level,
+        approval: "denied",
+        result: "not executed; human denied the plan",
+        planId: plan.id,
+      });
+      return this.planView(plan, "denied", { approval: "denied", message: "Denied. Nothing ran on any host." });
+    }
+    this.plans.delete(plan.id);
+    return this.executePlan(plan);
+  }
+
+  private resolvePlanHost(target: PlanHostInput): { host: StoredPlanHost } | { error: string } {
+    if (target.sessionId) {
+      const session = this.sessions.get(target.sessionId);
+      if (!session) return { error: `Unknown session ${target.sessionId}. Connect it first, or name the host in the plan.` };
+      if (target.host && target.host !== session.host) {
+        return { error: `Session ${target.sessionId} is ${session.host}, not ${target.host}.` };
+      }
+      return {
+        host: { sessionId: session.id, host: session.host, port: session.port, username: session.username },
+      };
+    }
+    const host = target.host?.trim() ?? "";
+    const username = target.username?.trim() ?? "";
+    const port = target.port ?? 22;
+    if (!validHost(host) || !validUser(username) || !Number.isInteger(port) || port < 1 || port > 65535) {
+      return { error: "Each new host needs a valid host name, port, and username." };
+    }
+    if (target.privateKeyPath?.includes("\0") || target.knownHostsPath?.includes("\0")) {
+      return { error: "A path contains a null byte." };
+    }
+    if (!target.privateKeyPath && target.useAgent === false) {
+      return { error: `${PRODUCT_NAME} needs a private key path or ssh-agent. It does not accept a password.` };
+    }
+    return {
+      host: {
+        host,
+        port,
+        username,
+        connect: {
+          host,
+          port,
+          username,
+          privateKeyPath: target.privateKeyPath,
+          useAgent: target.useAgent,
+          knownHostsPath: target.knownHostsPath,
+        },
+      },
+    };
+  }
+
+  private async rejectPlanMismatch(plan: StoredPlan, message: string): Promise<PlanView> {
+    await this.auditPlan({
+      host: plan.hosts.map((host) => host.host).join(","),
+      user: planUser(plan.hosts),
+      command: planCommand(plan),
+      risk: plan.risk.level,
+      approval: "denied",
+      result: "not executed; presented command or host list did not match the stored plan",
+      planId: plan.id,
+    });
+    return { status: "mismatch", planId: plan.id, fingerprint: plan.fingerprint, risk: plan.risk.level, message };
+  }
+
+  private planView(plan: StoredPlan, status: PlanView["status"], extra: Partial<PlanView>): PlanView {
+    return {
+      status,
+      planId: plan.id,
+      workflow: plan.workflow,
+      onFailure: plan.onFailure,
+      risk: plan.risk.level,
+      reasons: plan.risk.reasons,
+      fingerprint: plan.fingerprint,
+      expiresAt: new Date(plan.expiresAt).toISOString(),
+      hosts: plan.hosts.map((host) => ({
+        key: hostKey(host),
+        host: host.host,
+        port: host.port,
+        user: host.username,
+        sessionId: host.sessionId,
+      })),
+      steps: plan.steps.map((step) => ({ command: step.command, cwd: step.cwd, risk: step.risk.level })),
+      ...extra,
+    };
+  }
+
+  private async executePlan(plan: StoredPlan): Promise<PlanView> {
+    const approval: ApprovalDecision = plan.risk.level === "read-only" ? "not_required" : "approved";
+    const results: PlanHostResult[] = [];
+    let stop = false;
+    for (const target of plan.hosts) {
+      const hostResult: PlanHostResult = {
+        host: target.host,
+        port: target.port,
+        user: target.username,
+        sessionId: target.sessionId,
+        ok: true,
+        steps: [],
+      };
+      results.push(hostResult);
+      if (stop) {
+        hostResult.ok = false;
+        for (const step of plan.steps) {
+          hostResult.steps.push({ command: step.command, status: "skipped", exitCode: null, message: "skipped because an earlier host failed and onFailure is stop" });
+          await this.auditPlan({
+            host: target.host,
+            user: target.username,
+            command: step.command,
+            risk: step.risk.level,
+            approval,
+            result: "skipped because an earlier host failed and onFailure is stop",
+            planId: plan.id,
+            sessionId: target.sessionId,
+          });
+        }
+        continue;
+      }
+      let session = target.sessionId ? this.sessions.get(target.sessionId) : undefined;
+      if (target.sessionId && !session) {
+        hostResult.ok = false;
+        for (const [index, step] of plan.steps.entries()) {
+          hostResult.steps.push({
+            command: step.command,
+            status: index === 0 ? "failed" : "skipped",
+            exitCode: null,
+            message: index === 0 ? "The SSH session is gone. Nothing ran on this host." : "skipped because the session is gone",
+          });
+        }
+        await this.auditPlan({
+          host: target.host,
+          user: target.username,
+          command: planCommand(plan),
+          risk: plan.risk.level,
+          approval,
+          result: "not executed; session is gone",
+          planId: plan.id,
+          sessionId: target.sessionId,
+        });
+        if (plan.onFailure === "stop") stop = true;
+        continue;
+      }
+      if (!session && target.connect) {
+        const connected = await this.connect(target.connect);
+        if (connected.status !== "ran" || !connected.sessionId) {
+          hostResult.ok = false;
+          hostResult.steps.push({ command: plan.steps[0]?.command ?? "", status: "failed", exitCode: null, message: connected.message ?? "connection failed" });
+          await this.auditPlan({
+            host: target.host,
+            user: target.username,
+            command: planCommand(plan),
+            risk: plan.risk.level,
+            approval,
+            result: `not executed; connect failed: ${connected.message ?? "connection failed"}`,
+            planId: plan.id,
+          });
+          if (plan.onFailure === "stop") stop = true;
+          continue;
+        }
+        session = this.sessions.get(connected.sessionId);
+        hostResult.sessionId = connected.sessionId;
+      }
+      if (!session) {
+        hostResult.ok = false;
+        continue;
+      }
+      let skipRest = false;
+      for (const step of plan.steps) {
+        if (skipRest) {
+          hostResult.steps.push({ command: step.command, status: "skipped", exitCode: null, message: "skipped because an earlier step on this host failed" });
+          await this.auditPlan({
+            host: session.host,
+            user: session.username,
+            command: step.command,
+            risk: step.risk.level,
+            approval,
+            result: "skipped because an earlier step on this host failed",
+            planId: plan.id,
+            sessionId: session.id,
+          });
+          continue;
+        }
+        const outcome = await this.run(session, step.command, step.remoteCommand, step.cwd, step.risk, step.timeoutMs, approval, undefined, plan.id);
+        const failed = outcome.status !== "ran" || (outcome.exitCode !== null && outcome.exitCode !== 0) || outcome.timedOut === true;
+        hostResult.steps.push({
+          command: step.command,
+          status: failed ? "failed" : "ok",
+          exitCode: outcome.exitCode ?? null,
+          stdout: outcome.stdout,
+          stderr: outcome.stderr,
+          message: outcome.message,
+        });
+        if (failed) {
+          hostResult.ok = false;
+          skipRest = true;
+          if (plan.onFailure === "stop") stop = true;
+        }
+      }
+    }
+    const failedHosts = results.filter((result) => !result.ok).length;
+    const okHosts = results.length - failedHosts;
+    await this.auditPlan({
+      host: plan.hosts.map((host) => host.host).join(","),
+      user: planUser(plan.hosts),
+      command: planCommand(plan),
+      risk: plan.risk.level,
+      approval,
+      result: `plan finished: ${okHosts} ${okHosts === 1 ? "host" : "hosts"} ok, ${failedHosts} failed`,
+      planId: plan.id,
+    });
+    return this.planView(plan, "ran", {
+      approval,
+      results,
+      message: failedHosts === 0 ? "Approved plan finished on every host." : `Plan finished with failures on ${failedHosts} host${failedHosts === 1 ? "" : "s"}.`,
+    });
+  }
+
   private async record(
     session: Pick<Session, "id" | "host" | "username">,
-    fields: { command: string; risk: RiskLevel; approval: ApprovalDecision; result: string; approvalId?: string },
+    fields: { command: string; risk: RiskLevel; approval: ApprovalDecision; result: string; approvalId?: string; planId?: string },
   ): Promise<void> {
     await this.options.audit.append({
       timestamp: this.now().toISOString(),
@@ -501,8 +954,30 @@ export class Gateway {
       result: fields.result,
       sessionId: session.id,
       approvalId: fields.approvalId,
+      planId: fields.planId,
     });
   }
+
+  private async auditPlan(fields: Omit<AuditEntry, "timestamp">): Promise<void> {
+    await this.options.audit.append({
+      timestamp: this.now().toISOString(),
+      ...fields,
+    });
+  }
+}
+
+function planUser(hosts: StoredPlanHost[]): string {
+  const names = new Set(hosts.map((host) => host.username));
+  return names.size === 1 ? hosts[0]?.username ?? "unknown" : "multiple";
+}
+
+function planCommand(plan: StoredPlan): string {
+  const commands = plan.steps.map((step) => step.command).join(" ; ");
+  return `(plan ${plan.workflow}) ${commands}`;
+}
+
+function unique(values: string[]): string[] {
+  return [...new Set(values.filter(Boolean))];
 }
 
 function clampTimeout(value: number | undefined): number {

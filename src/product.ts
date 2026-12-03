@@ -7,4 +7,4 @@ export const PACKAGE_NAME = "ssh-with-approval";
 /** Tagline printed on the official wordmark. */
 export const TAGLINE = "Approve before it runs";
 
-export const VERSION = "1.0.0";
+export const VERSION = "2.0.0";
