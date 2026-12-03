@@ -8,9 +8,10 @@ Use the official artwork in `assets/brand/`. Do not redraw the mark.
 
 | Asset | File | Use |
 | --- | --- | --- |
-| App / plugin logo | `assets/brand/icon.png` | Square logo on the navy plate. Also shipped at 1024, 512, 256, 128, 64, and 32. |
+| App / plugin logo | `assets/brand/icon.png` | 1024 master. Corners are transparent. Same file as `icon-1024.png`. |
 | Wordmark | `assets/brand/wordmark.png` | Horizontal logo with the product name and the tagline. |
-| Cover | `assets/brand/cover.png` | Marketplace cover. |
+| Cover | `assets/brand/cover.png` | Marketplace cover. Full-bleed, unchanged. |
+| Icon sizes | `assets/brand/icon-1024.png`, `icon-512.png`, `icon-256.png`, `icon-128.png`, `icon-64.png`, `icon-32.png` | Same mark, transparent corners. |
 
 The mark is a dark navy plate, a teal terminal window with a `>_` prompt, and a teal circle with a white check. The check means a human approved the command.
 

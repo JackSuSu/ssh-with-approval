@@ -113,7 +113,7 @@ The Grok Marketplace bot template name is **SSH with Approval**. The template te
 
 Submit at <https://grok.com/marketplace/submit-a-plugin>. The form takes an MCP server URL or a public GitHub repository, a square logo, and a short description. You can ask to be listed on Grok Bot, Cursor, or both. Grok itself is marked coming soon on the form.
 
-Every submission is reviewed before it is listed. Listing is not instant. `templates/marketplace.md` has the asset map and a reviewer note. The official files are in `assets/brand/`: the icon, the wordmark, and the cover. Sized icons from the brand set are beside them.
+Every submission is reviewed before it is listed. Listing is not instant. `templates/marketplace.md` has the asset map and a reviewer note. The official files are in `assets/brand/`: `icon.png` (1024, transparent corners), `wordmark.png`, and `cover.png`. The same icon is also stored at 1024, 512, 256, 128, 64, and 32 as `icon-1024.png` through `icon-32.png`. The corners outside the rounded rectangle are transparent.
 
 ## Development
 
