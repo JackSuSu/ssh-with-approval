@@ -11,6 +11,8 @@ export interface SshConnectOptions {
   host: string;
   port: number;
   username: string;
+  /** Held only in memory for the SSH login. Never log or persist this. */
+  password?: string;
   privateKeyPath?: string;
   useAgent?: boolean;
   knownHostsPath?: string;

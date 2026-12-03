@@ -2,11 +2,13 @@
 
 # SSH with Approval
 
-SSH with Approval is a local MCP server for SSH. An assistant can diagnose one host, or propose a change on one or more hosts. Each command is classified as read-only, mutating, or destructive. Mutating and destructive work does not reach any host until a person approves that exact command or that exact plan. Every attempt is written to an audit log on the same machine.
+SSH with Approval lets an assistant answer a person who is talking normally. The person says what they want. The assistant turns that into Linux commands, runs them on an open SSH session, and replies in plain language. “Help me check the server specs” comes back as “4 cores, 16GB memory, 128GB disk,” not a dump of commands.
+
+There is no built-in scenario. The person may ask for anything in the chat.
 
 The tagline on the mark is **Approve before it runs**.
 
-The chat you already use (Cursor or Grok Bot) is the interface. This is not a terminal GUI and not a cloud relay. The SSH session, the private key, and the audit log stay on your computer or on a gateway you host.
+The chat you already use (Cursor or Grok Bot) is the interface. This is not a terminal GUI and not a cloud relay. The SSH session stays on your computer or on a gateway you host. Login is the server IP, the account username, and the account password. The password is held in memory for that login. It is not written to the audit log, to tool results, or to disk.
 
 ![SSH with Approval cover](assets/brand/cover.png)
 
@@ -20,6 +22,10 @@ The chat you already use (Cursor or Grok Bot) is the interface. This is not a te
 
 Commands that are not on the read-only allowlist need approval. The classifier is a heuristic, not a sandbox. Parsing that it cannot trust fails closed and asks for approval.
 
+Before any request runs, `ssh_connect` must succeed. Later commands use that session.
+
+Mutating or destructive commands are a safety check in the middle of the loop, not a separate mode. They do not run until a person says yes to that exact command. A stored plan is the same kind of check for a sequence: the host list and the commands are fixed, and a different list does not run.
+
 Approval is a separate step from the proposal:
 
 - Clients that support form elicitation get an approval card inside `ssh_exec`. The model does not fill that card in.
@@ -29,15 +35,15 @@ Approval is a separate step from the proposal:
 
 Host keys are checked against OpenSSH `known_hosts`. There is no option to turn that check off. A missing or mismatched key refuses the connection.
 
-Authentication is a private key path on this machine, or `ssh-agent` via `SSH_AUTH_SOCK`. Passwords are not accepted. An encrypted key can use `SSH_MCP_KEY_PASSPHRASE` in the server environment. Do not pass the passphrase as a tool argument.
+Connect with the server IP, the username, and the password. Pass the password only as the `ssh_connect` secret argument, or through the password form when the client shows one. Do not put it in the chat, in a README example, or in a command. The server never echoes it. A private key path or ssh-agent is an optional extra when you omit the password. An encrypted key can use `SSH_MCP_KEY_PASSPHRASE` in the server environment. That passphrase is not logged.
 
-The audit log records timestamp, host, user, command, risk, approval decision, and a short result. Common secrets in command output are redacted before the log entry and before the text goes back to the model. The log is a JSONL file, mode `0600`, under `~/.local/state/ssh-with-approval/audit.jsonl` unless `SSH_MCP_AUDIT_LOG` is set.
+The audit log records timestamp, host, user, command, risk, approval decision, and a short result. The account password is removed if it appears. Other common secrets in command output are redacted before the log entry and before the text goes back to the model. The log is a JSONL file, mode `0600`, under `~/.local/state/ssh-with-approval/audit.jsonl` unless `SSH_MCP_AUDIT_LOG` is set.
 
 ## Requirements
 
 - Node.js 20 or newer
-- OpenSSH `known_hosts` entry for the host
-- A local private key or a running ssh-agent
+- OpenSSH `known_hosts` entry for the server
+- The server IP, the account username, and the account password
 
 ## Run locally
 
@@ -69,7 +75,7 @@ The endpoint is `http://127.0.0.1:47821/mcp`. Binding anything other than loopba
 
 | Tool | Role |
 | --- | --- |
-| `ssh_connect` | Open a session. Host, port, user, key path or agent. |
+| `ssh_connect` | Log in with IP, username, and password. Returns a session. |
 | `ssh_exec` | Run a non-interactive command, or stop for approval. |
 | `ssh_approve` | `approve` or `deny` a pending command. Single use. |
 | `ssh_plan` | Propose a change: hosts, exact commands, and a workflow label. Does not run it. |
@@ -94,7 +100,7 @@ Build first (`npm run build`). Add this to `~/.cursor/mcp.json` for every projec
 }
 ```
 
-Restart Cursor, or reload MCP from Customize. Leave the approval prompt on for `ssh_approve` and `ssh_apply`. Auto-run would let the model press its own approval button.
+Restart Cursor, or reload MCP from Customize. Leave the approval prompt on for `ssh_approve` and `ssh_apply`. Auto-run would let the model press its own approval button. Do not put an account password in this file.
 
 Install the skill by copying `skills/ssh-with-approval` to `~/.cursor/skills/ssh-with-approval`.
 
@@ -104,26 +110,19 @@ The square logo is `assets/brand/icon.png`.
 
 ## Connect it in Grok Bot
 
-Grok Bot can run a stdio MCP server, but that process runs on the Bot's cloud computer. Do not use that path for SSH with Approval. A private key on that computer is a key you have given to a vendor.
+Grok Bot can run a stdio MCP server, but that process runs on the Bot's cloud computer. Do not use that path for SSH with Approval. The password and the session would leave your machine.
 
-Run the HTTP gateway on a machine you control. Keep the key and `known_hosts` there. If Grok Bot must reach it, expose HTTPS from your own proxy and set `SSH_MCP_HTTP_TOKEN`. Then, in a Grok Bot chat, ask it to add a custom MCP server at that URL. Grok Bot speaks Streamable HTTP. Its outbound calls come from the published egress IPs, so a laptop on loopback is not reachable until you tunnel or proxy it yourself.
+Run the HTTP gateway on a machine you control. Keep `known_hosts` there. The account password is supplied at login and stays in that process's memory. If Grok Bot must reach the gateway, expose HTTPS from your own proxy and set `SSH_MCP_HTTP_TOKEN`. Then, in a Grok Bot chat, ask it to add a custom MCP server at that URL. Grok Bot speaks Streamable HTTP. Its outbound calls come from the published egress IPs, so a laptop on loopback is not reachable until you tunnel or proxy it yourself.
 
 Save the skill as a private skill: paste `skills/ssh-with-approval/SKILL.md` and ask Grok Bot to save it. Invoke it with `/` in the desktop composer. If it is missing, check Your plugins, then Manage plugins and skills, then Private skills.
 
 The Grok Marketplace bot template name is **SSH with Approval**. The template text is `templates/grok-bot/README.md`. It has no custom code and no credentials. The skill is the workflow. The MCP server is the capability.
 
-## Approved changes
+## Safety layer
 
-Use this when the work is a change, including the same commands on more than one host. Diagnosis stays on `ssh_exec`. A plan is the unit of approval.
+Most requests are one command on the open session. If the command mutates or destroys something, the server does not run it until a person says yes. `ssh_exec` returns `approval_required`. `ssh_approve` runs the stored command once.
 
-1. Connect with `ssh_connect`, or name the hosts inside the plan. A host named in the plan is not contacted until the plan is approved. Host-key checks still apply at that moment.
-2. Call `ssh_plan` with the host list and the commands in order. `workflow` is a label, such as `change` or `rolling-restart`. The server runs the steps you wrote. It does not add hidden steps, and a later recipe can reuse this same plan shape.
-3. `onFailure` is `continue` (later hosts still run) or `stop` (the plan ends at the first failed step). A failed step skips the rest of the sequence on that host.
-4. The reply includes the risk, the host keys, and the commands. Show that plan to the person. Wait for an explicit yes. Silence is not approval.
-5. Call `ssh_apply` with the plan id and `approve` or `deny`. The server runs the stored plan only. If `commands` or `hosts` is passed and does not match the stored plan, nothing runs. Changing the command or the host list means a new `ssh_plan`.
-6. The result lists success or failure per host and per step. The audit log has the plan, the approval decision, and a line for each host result. `ssh_audit_log` can filter on `planId`.
-
-A denied, expired, or already used plan does not run. Read-only plans still do not run when they are proposed. `ssh_apply` runs them, and the audit records that approval was not required.
+`ssh_plan` and `ssh_apply` are the same gate for a sequence. The plan stores the hosts and the exact commands. Approving it runs only that plan. Passing a different command list or host list does not run. A denied, expired, or already used plan does not run. Reply with the answer in natural language. The plan details are evidence, not the lead.
 
 ## Marketplace
 
@@ -139,8 +138,8 @@ npm run typecheck
 npm run build
 ```
 
-Tests cover command classification, the single-command approval gate, change plans (a multi-host plan does not run until `ssh_apply`, and a tampered command or host list does not run), per-host audit entries, secret redaction, `known_hosts` matching, and a real SSH handshake against an in-process server. The production transport is `ssh2`. Unit tests use a fake transport so a destructive command can be shown not to run.
+Tests cover password login, session reuse, password redaction in audit logs and tool results, command classification, the approval gate, plan binding, `known_hosts` matching, and a real SSH handshake. The production transport is `ssh2`. Unit tests use a fake transport so a destructive command can be shown not to run.
 
 ## What this server will not do
 
-It will not disable host-key checking, accept a password as the login method, store a secret you put on the command line, or forward the SSH session to a vendor. It does not ship a web dashboard, a cloud relay, or an automatic rollback. A multi-host change runs only the commands in the approved plan. Wrappers for Claude plugin bundles and OpenAI or Codex plugins are left for later. The skill is plain Agent Skills markdown so those wrappers can point at the same file.
+It will not disable host-key checking, write the account password to disk or to the audit log, store a secret you put on the command line, or forward the SSH session to a vendor. It does not ship a web dashboard, a cloud relay, or an automatic rollback. Wrappers for Claude plugin bundles and OpenAI or Codex plugins are left for later. The skill is plain Agent Skills markdown so those wrappers can point at the same file.

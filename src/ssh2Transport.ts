@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { Client, ClientChannel, ConnectConfig } from "ssh2";
 import { hostListedInText, readKnownHostFiles, verifyPresentedKey } from "./knownHosts.js";
 import { PRODUCT_NAME } from "./product.js";
-import { redact } from "./redact.js";
+import { redact, redactSecrets } from "./redact.js";
 import {
   buffersToText,
   MAX_OUTPUT_BYTES,
@@ -25,7 +25,9 @@ function knownHostPaths(explicit?: string): string[] {
 
 /**
  * Production SSH transport. Host keys are checked against known_hosts.
- * Password authentication is not offered. There is no option to skip the check.
+ * There is no option to skip that check. Password login is the primary
+ * method. A private key or ssh-agent is optional and is used only when
+ * no password is passed. The password is not written to disk here.
  */
 export class Ssh2Transport implements SshTransport {
   async connect(options: SshConnectOptions): Promise<SshConnection> {
@@ -44,23 +46,29 @@ export class Ssh2Transport implements SshTransport {
       port: options.port,
       username: options.username,
       readyTimeout: options.readyTimeoutMs ?? 15_000,
-      authHandler: options.privateKeyPath ? ["publickey"] : ["agent"],
     };
 
-    if (options.privateKeyPath) {
+    if (options.password) {
+      config.password = options.password;
+      config.authHandler = ["password"];
+    } else if (options.privateKeyPath) {
       try {
         config.privateKey = await readFile(options.privateKeyPath);
       } catch {
-        throw new Error(`Could not read the private key at ${options.privateKeyPath}. ${PRODUCT_NAME} does not accept a password.`);
+        throw new Error(`Could not read the private key at ${options.privateKeyPath}.`);
       }
       const passphrase = process.env.SSH_MCP_KEY_PASSPHRASE;
       if (passphrase) config.passphrase = passphrase;
-    } else {
+      config.authHandler = ["publickey"];
+    } else if (options.useAgent !== false) {
       const sock = process.env.SSH_AUTH_SOCK || (process.platform === "win32" ? "pageant" : undefined);
       if (!sock) {
-        throw new Error(`No privateKeyPath and SSH_AUTH_SOCK is unset. ${PRODUCT_NAME} uses a local private key or ssh-agent. It does not accept a password.`);
+        throw new Error(`No password, private key, or SSH_AUTH_SOCK. ${PRODUCT_NAME} cannot log in.`);
       }
       config.agent = sock;
+      config.authHandler = ["agent"];
+    } else {
+      throw new Error(`No password or private key. ${PRODUCT_NAME} cannot log in.`);
     }
 
     let verdict = `${PRODUCT_NAME} rejected the host key. StrictHostKeyChecking stays on.`;
@@ -88,8 +96,8 @@ export class Ssh2Transport implements SshTransport {
         resolve();
       });
       client.on("error", (error: Error) => {
-        const message = /verification failed|host key/i.test(error.message) ? verdict : redact(error.message);
-        fail(new Error(redact(message)));
+        const message = /verification failed|host key/i.test(error.message) ? verdict : error.message;
+        fail(new Error(redactSecrets(message, [options.password])));
       });
       client.connect(config);
     });

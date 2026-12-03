@@ -3,7 +3,7 @@ import { AuditLog, type ApprovalDecision, type AuditEntry } from "./audit.js";
 import { classifyCommand, type RiskAssessment, type RiskLevel } from "./classify.js";
 import { hostKey, MAX_PLAN_HOSTS, MAX_PLAN_STEPS, maxRisk, planFingerprint, sameList, validWorkflow, type PlanFailureMode } from "./plan.js";
 import { PRODUCT_NAME } from "./product.js";
-import { commandEmbedsSecret, redact } from "./redact.js";
+import { commandEmbedsSecret, redactSecrets } from "./redact.js";
 import type { ExecResult, SshConnectOptions, SshConnection, SshTransport } from "./transport.js";
 
 const MAX_COMMAND_CHARS = 16_384;
@@ -16,6 +16,8 @@ export interface ConnectInput {
   host: string;
   port?: number;
   username: string;
+  /** Account password. Kept in memory for the login only. Never logged. */
+  password?: string;
   privateKeyPath?: string;
   useAgent?: boolean;
   knownHostsPath?: string;
@@ -56,7 +58,9 @@ interface Session {
   host: string;
   port: number;
   username: string;
-  authMethod: "private_key" | "agent";
+  authMethod: "password" | "private_key" | "agent";
+  /** In-memory only, so later output can be scrubbed. Never serialized. */
+  password?: string;
   connectedAt: string;
   connection: SshConnection;
   tail: Promise<void>;
@@ -78,6 +82,8 @@ export interface PlanHostInput {
   host?: string;
   port?: number;
   username?: string;
+  /** Used only to open the session. Not returned, logged, or written to disk. */
+  password?: string;
   privateKeyPath?: string;
   useAgent?: boolean;
   knownHostsPath?: string;
@@ -236,23 +242,25 @@ export class Gateway {
     if (!validHost(host) || !Number.isInteger(port) || port < 1 || port > 65535 || !validUser(username)) {
       return { status: "error", message: "Host, port, or username is invalid." };
     }
-    if (input.privateKeyPath?.includes("\0") || input.knownHostsPath?.includes("\0")) {
-      return { status: "error", message: "A path contains a null byte." };
+    if (input.privateKeyPath?.includes("\0") || input.knownHostsPath?.includes("\0") || input.password?.includes("\0")) {
+      return { status: "error", message: "A path or secret contains a null byte." };
     }
-    if (!input.privateKeyPath && input.useAgent === false) {
-      return { status: "error", message: `${PRODUCT_NAME} needs a private key path or ssh-agent. It does not accept a password.` };
+    const password = input.password && input.password.length > 0 ? input.password : undefined;
+    if (!password && !input.privateKeyPath && input.useAgent !== true) {
+      return { status: "error", message: "Login needs the account password. Pass it only to ssh_connect. It is not stored and it is not repeated." };
     }
     if (this.sessions.size >= this.maxSessions) {
       return { status: "error", message: `Too many SSH sessions (limit ${this.maxSessions}). Disconnect one first.` };
     }
 
-    const authMethod = input.privateKeyPath ? "private_key" : "agent";
+    const authMethod = password ? "password" : input.privateKeyPath ? "private_key" : "agent";
     const connectOptions: SshConnectOptions = {
       host,
       port,
       username,
-      privateKeyPath: input.privateKeyPath,
-      useAgent: input.useAgent,
+      password,
+      privateKeyPath: password ? undefined : input.privateKeyPath,
+      useAgent: password ? false : input.useAgent,
       knownHostsPath: input.knownHostsPath,
       readyTimeoutMs: input.readyTimeoutMs,
     };
@@ -265,6 +273,7 @@ export class Gateway {
         port,
         username,
         authMethod,
+        password,
         connectedAt: this.now().toISOString(),
         connection,
         tail: Promise.resolve(),
@@ -288,7 +297,7 @@ export class Gateway {
         message: `Connected to ${username}@${host}:${port}.`,
       };
     } catch (error) {
-      const message = redact(error instanceof Error ? error.message : "connection failed");
+      const message = redactSecrets(error instanceof Error ? error.message : "connection failed", [input.password]);
       await this.options.audit.append({
         timestamp: this.now().toISOString(),
         host,
@@ -432,8 +441,8 @@ export class Gateway {
     if (input.cwd?.includes("\0")) {
       return { outcome: { status: "error", sessionId: session.id, message: "cwd contains a null byte." } };
     }
-    if (commandEmbedsSecret(command)) {
-      await this.record(session, {
+      if (commandEmbedsSecret(command) || (session.password !== undefined && command.includes(session.password))) {
+        await this.record(session, {
         command: "(refused secret on command line)",
         risk: "destructive",
         approval: "denied",
@@ -525,7 +534,7 @@ export class Gateway {
     try {
       result = await this.withSession(session, () => session.connection.exec(remote, timeoutMs));
     } catch (error) {
-      const message = redact(error instanceof Error ? error.message : "exec failed");
+      const message = redactSecrets(error instanceof Error ? error.message : "exec failed", [session.password]);
       await this.record(session, {
         command,
         risk: risk.level,
@@ -547,8 +556,8 @@ export class Gateway {
         message,
       };
     }
-    const stdout = redact(result.stdout);
-    const stderr = redact(result.stderr);
+    const stdout = redactSecrets(result.stdout, [session.password]);
+    const stderr = redactSecrets(result.stderr, [session.password]);
     const summary = summarize(result.exitCode, result.timedOut, result.truncated, stdout, stderr);
     await this.record(session, { command, risk: risk.level, approval, result: summary, approvalId, planId });
     return {
@@ -626,7 +635,7 @@ export class Gateway {
       if (command.length > MAX_COMMAND_CHARS || command.includes("\0") || step.cwd?.includes("\0")) {
         return { status: "error", message: "A plan step is too long or contains a null byte." };
       }
-      if (commandEmbedsSecret(command)) {
+      if (commandEmbedsSecret(command) || hosts.some((item) => item.connect?.password && command.includes(item.connect.password))) {
         await this.auditPlan({
           host: hosts.map((host) => host.host).join(","),
           user: planUser(hosts),
@@ -752,11 +761,12 @@ export class Gateway {
     if (!validHost(host) || !validUser(username) || !Number.isInteger(port) || port < 1 || port > 65535) {
       return { error: "Each new host needs a valid host name, port, and username." };
     }
-    if (target.privateKeyPath?.includes("\0") || target.knownHostsPath?.includes("\0")) {
-      return { error: "A path contains a null byte." };
+    if (target.privateKeyPath?.includes("\0") || target.knownHostsPath?.includes("\0") || target.password?.includes("\0")) {
+      return { error: "A path or secret contains a null byte." };
     }
-    if (!target.privateKeyPath && target.useAgent === false) {
-      return { error: `${PRODUCT_NAME} needs a private key path or ssh-agent. It does not accept a password.` };
+    const password = target.password && target.password.length > 0 ? target.password : undefined;
+    if (!password && !target.privateKeyPath && target.useAgent !== true) {
+      return { error: "This host needs a password or a private key." };
     }
     return {
       host: {
@@ -767,8 +777,9 @@ export class Gateway {
           host,
           port,
           username,
-          privateKeyPath: target.privateKeyPath,
-          useAgent: target.useAgent,
+          password,
+          privateKeyPath: password ? undefined : target.privateKeyPath,
+          useAgent: password ? false : target.useAgent,
           knownHostsPath: target.knownHostsPath,
         },
       },
@@ -941,17 +952,18 @@ export class Gateway {
   }
 
   private async record(
-    session: Pick<Session, "id" | "host" | "username">,
+    session: Pick<Session, "id" | "host" | "username" | "password">,
     fields: { command: string; risk: RiskLevel; approval: ApprovalDecision; result: string; approvalId?: string; planId?: string },
   ): Promise<void> {
+    const secret = session.password;
     await this.options.audit.append({
       timestamp: this.now().toISOString(),
       host: session.host,
       user: session.username,
-      command: fields.command,
+      command: redactSecrets(fields.command, [secret]),
       risk: fields.risk,
       approval: fields.approval,
-      result: fields.result,
+      result: redactSecrets(fields.result, [secret]),
       sessionId: session.id,
       approvalId: fields.approvalId,
       planId: fields.planId,

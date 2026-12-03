@@ -22,9 +22,12 @@ HTTP options:
 
 Environment:
   SSH_MCP_AUDIT_LOG              JSONL audit path. Default ~/.local/state/ssh-with-approval/audit.jsonl
-  SSH_MCP_KEY_PASSPHRASE         Passphrase for an encrypted private key. Never pass this as a tool argument.
+  SSH_MCP_KEY_PASSPHRASE         Passphrase for an optional encrypted private key. Never logged.
   SSH_MCP_HTTP_TOKEN             Bearer token. Required when --host is not loopback.
-  SSH_AUTH_SOCK                  ssh-agent socket, used when a session has no privateKeyPath
+  SSH_AUTH_SOCK                  ssh-agent socket. Used only when a session sets useAgent and omits a password.
+
+Login for the skill is server IP, username, and password on ssh_connect.
+The password is kept in memory for that login. It is not written to the audit log or to disk.
 
 ${PRODUCT_NAME} runs SSH in this process. It does not send private keys or session traffic to a vendor.
 `);

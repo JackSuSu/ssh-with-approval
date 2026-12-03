@@ -9,7 +9,11 @@ const confirmSchema = z.object({
   confirm: z.boolean().describe("True only when the human approved this exact command"),
 });
 
-const INSTRUCTIONS = `${PRODUCT_NAME} — ${TAGLINE}. This server runs SSH on the machine where it is installed. Use ssh_exec for one host. Use ssh_plan for a change on one or more hosts. Read-only commands can run and are audited. Mutating and destructive work does not reach any host until a human approves that exact command or plan. Do not disable host key checks. Do not put passwords, tokens, or private keys in a command. Do not copy private keys off the host.`;
+const passwordSchema = z.object({
+  password: z.string().min(1).describe("Account password. Never repeat this value."),
+});
+
+const INSTRUCTIONS = `${PRODUCT_NAME} — ${TAGLINE}. The user speaks in natural language. Turn that into Linux commands, run them on the open session, and answer in natural language. Do not start until ssh_connect has opened a session with the server IP, username, and password. Do not ask the user to paste the password into the chat. Do not repeat the password. Host-key checks stay on. Mutating or destructive commands still need an explicit human yes before they run. A plan cannot be changed after it is stored.`;
 
 export function createSshMcpServer(gateway: Gateway): McpServer {
   const server = new McpServer(
@@ -21,20 +25,47 @@ export function createSshMcpServer(gateway: Gateway): McpServer {
     "ssh_connect",
     {
       title: "Connect SSH",
-      description: "Open one SSH session from this machine. Uses a local private key path or ssh-agent. Verifies the host key against known_hosts. Does not accept a password and cannot disable host key checking.",
+      description: "Open one SSH session. Required: server IP (host), username, and password. The password is a secret argument used only to log in. It is held in memory, not written to disk, and it is never returned or logged. Do not ask the user to paste it into the chat. Host-key verification stays on. A private key path or useAgent is an optional alternative when no password is passed. Later commands must use the returned sessionId.",
       inputSchema: z.object({
-        host: z.string().describe("Remote host name or IP"),
+        host: z.string().describe("Remote server IP or host name"),
         port: z.number().int().min(1).max(65535).optional().describe("SSH port, default 22"),
-        username: z.string().describe("Remote user"),
-        privateKeyPath: z.string().optional().describe("Path to a private key on this machine. Omit to use ssh-agent."),
-        useAgent: z.boolean().optional().describe("Use SSH_AUTH_SOCK when privateKeyPath is omitted. Default true."),
+        username: z.string().describe("Account name"),
+        password: z.string().optional().describe("Account password. Secret. Never echo, log, or store this value."),
+        privateKeyPath: z.string().optional().describe("Optional local private key path. Used only when password is omitted."),
+        useAgent: z.boolean().optional().describe("Optional. Set true to use ssh-agent when password and privateKeyPath are omitted."),
         knownHostsPath: z.string().optional().describe("known_hosts file. Default is ~/.ssh/known_hosts plus the system file."),
       }),
       annotations: { openWorldHint: true, readOnlyHint: false, destructiveHint: false },
     },
-    async (args) => {
-      const outcome = await gateway.connect(args);
-      return render(outcome);
+    async (args, ctx) => {
+      let password = args.password;
+      const needsPassword = !password && !args.privateKeyPath && args.useAgent !== true;
+      if (needsPassword) {
+        const view = inputResponse(ctx.mcpReq.inputResponses, "password");
+        if (view.kind === "elicit" && view.action === "accept") {
+          password = acceptedContent(ctx.mcpReq.inputResponses, "password", passwordSchema)?.password;
+        } else if (view.kind === "elicit") {
+          return fail({ status: "error", message: "Login needs the account password. It was not collected, and it was not stored." });
+        } else {
+          const caps = server.server.getClientCapabilities() as { elicitation?: { form?: unknown } } | undefined;
+          const canAsk = Boolean(caps?.elicitation && typeof caps.elicitation === "object" && "form" in caps.elicitation);
+          if (canAsk) {
+            try {
+              return inputRequired({
+                inputRequests: {
+                  password: inputRequired.elicit({
+                    message: `Password for ${args.username}@${args.host}. This stays in memory for the login. Do not repeat it.`,
+                    requestedSchema: passwordSchema,
+                  }),
+                },
+              });
+            } catch {
+              // The client cannot show a password form. The secret argument is the fallback.
+            }
+          }
+        }
+      }
+      return render(await gateway.connect({ ...args, password }));
     },
   );
 

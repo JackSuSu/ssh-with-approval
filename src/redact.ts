@@ -65,6 +65,16 @@ export function redact(value: string): string {
   return out;
 }
 
+/** Remove a known password from text. The password itself is never written out. */
+export function redactSecrets(value: string, secrets: Array<string | undefined>): string {
+  let out = redact(value);
+  for (const secret of secrets) {
+    if (!secret) continue;
+    out = out.split(secret).join("[redacted]");
+  }
+  return out;
+}
+
 /**
  * True when the command line itself is carrying a secret.
  * SSH with Approval refuses these instead of logging or executing them.

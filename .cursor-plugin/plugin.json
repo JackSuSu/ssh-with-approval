@@ -1,7 +1,7 @@
 {
   "name": "ssh-with-approval",
   "version": "2.0.0",
-  "description": "SSH with Approval. Diagnose one host, or run a change on one or more hosts only after a person approves that exact plan.",
+  "description": "SSH with Approval. The user asks in plain language. The assistant runs Linux commands on a session opened with IP, username, and password, then answers in plain language.",
   "license": "MIT",
   "keywords": ["ssh", "approval", "sre", "audit", "mcp"],
   "logo": "assets/brand/icon.png"
