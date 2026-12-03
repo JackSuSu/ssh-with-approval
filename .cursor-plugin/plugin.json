@@ -1,0 +1,8 @@
+{
+  "name": "ssh-with-approval",
+  "version": "1.0.0",
+  "description": "SSH with Approval. Connect to one host over SSH, read the output, and require a human decision before a mutating or destructive command runs.",
+  "license": "MIT",
+  "keywords": ["ssh", "approval", "sre", "audit", "mcp"],
+  "logo": "assets/brand/icon.png"
+}
