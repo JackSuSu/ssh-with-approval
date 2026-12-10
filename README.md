@@ -10,6 +10,10 @@ The tagline on the mark is **Approve before it runs**.
 
 The chat you already use is the interface. This is not a terminal GUI and not a cloud relay. The product path is a Node MCP server on your computer, speaking stdio to that client. The SSH session stays in that process. Login is the server IP, the account username, and the account password. The password is held in memory for that login. It is not written to the audit log, to tool results, or to disk.
 
+[Use it from a local AI client](#use-it-from-a-local-ai-client)
+
+Support matrix and config reference: [docs/local-clients.md](docs/local-clients.md)
+
 ![SSH with Approval cover](assets/brand/cover.png)
 
 ## Safety model
