@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+
+const root = new URL("..", import.meta.url);
+
+async function text(name: string): Promise<string> {
+  return readFile(join(root.pathname, name), "utf8");
+}
+
+describe("local client documentation", () => {
+  it("records a verified stdio setup for each checked desktop client", async () => {
+    const doc = await text("docs/local-clients.md");
+    const clients = [
+      "Grok Build",
+      "Claude Desktop",
+      "ChatGPT desktop",
+      "Codex CLI",
+      "Codex IDE extension",
+      "豆包工作",
+      "千问办公",
+      "DeepSeek Harness",
+      "Kimi Code",
+      "MiniMax Code",
+      "Google Antigravity",
+    ];
+    for (const name of clients) {
+      assert.equal(doc.includes(name), true, name);
+    }
+    const paths = [
+      "~/.cursor/mcp.json",
+      "claude_desktop_config.json",
+      "~/.codex/config.toml",
+      "~/.kimi-code/mcp.json",
+      "~/.minimax/mcp.json",
+      "~/.gemini/config/mcp_config.json",
+      ".agents/mcp_config.json",
+      "cordis.patch.yml",
+      "/absolute/path/to/dist/index.js",
+    ];
+    for (const path of paths) {
+      assert.equal(doc.includes(path), true, path);
+    }
+    assert.equal(doc.includes("agy mcp add"), true);
+    assert.equal(doc.includes("npx -y ssh-with-approval"), true);
+    assert.equal(doc.includes("not published to npm"), true);
+    assert.equal(doc.includes('approval_mode = "approve"'), true);
+    assert.equal(doc.includes("Ask mode"), true);
+    assert.equal(doc.includes("human-input elicitation is unsupported"), true);
+    assert.match(doc, /Antigravity Remote Agents[\s\S]{0,120}Unverified/);
+    assert.equal(doc.includes("Ordinary chat is unverified"), true);
+    assert.equal(doc.includes("stdio JSON import is unverified"), true);
+  });
+
+  it("keeps passwords and tokens out of the client examples", async () => {
+    const files = ["docs/local-clients.md", "README.md", "templates/grok-bot/README.md", "templates/marketplace.md"];
+    for (const file of files) {
+      const body = await text(file);
+      assert.equal(body.includes("ghp_"), false, file);
+      assert.equal(/password"\s*:\s*"[^"]+"/i.test(body), false, file);
+      assert.equal(body.includes("BEGIN OPENSSH PRIVATE KEY"), false, file);
+    }
+    const clients = await text("docs/local-clients.md");
+    assert.equal(clients.includes("Bearer "), false);
+  });
+
+  it("keeps stdio as the product path", async () => {
+    const readme = await text("README.md");
+    const help = await text("src/index.ts");
+    const marketplace = await text("templates/marketplace.md");
+    assert.equal(readme.includes("docs/local-clients.md"), true);
+    assert.equal(readme.includes("not on npm"), true);
+    assert.equal(readme.includes("expose HTTPS"), false);
+    assert.equal(readme.includes("submit-a-plugin"), false);
+    assert.equal(marketplace.includes("submit-a-plugin"), false);
+    assert.equal(help.includes("Not how clients connect"), true);
+    assert.equal(help.includes("The product path is stdio on this computer"), true);
+  });
+});

@@ -8,7 +8,7 @@ There is no built-in scenario. The person may ask for anything in the chat.
 
 The tagline on the mark is **Approve before it runs**.
 
-The chat you already use (Cursor or Grok Bot) is the interface. This is not a terminal GUI and not a cloud relay. The SSH session stays on your computer or on a gateway you host. Login is the server IP, the account username, and the account password. The password is held in memory for that login. It is not written to the audit log, to tool results, or to disk.
+The chat you already use is the interface. This is not a terminal GUI and not a cloud relay. The product path is a Node MCP server on your computer, speaking stdio to that client. The SSH session stays in that process. Login is the server IP, the account username, and the account password. The password is held in memory for that login. It is not written to the audit log, to tool results, or to disk.
 
 ![SSH with Approval cover](assets/brand/cover.png)
 
@@ -54,15 +54,9 @@ npm run build
 node dist/index.js
 ```
 
-`node dist/index.js` speaks MCP on stdio. Logs go to stderr. A shell that is not an MCP client will look idle; that is expected.
+`node dist/index.js` speaks MCP on stdio. Logs go to stderr. A shell that is not an MCP client will look idle; that is expected. Every client in [docs/local-clients.md](docs/local-clients.md) starts the server this way.
 
-Self-hosted HTTP, for a gateway you control:
-
-```bash
-node dist/index.js http --host 127.0.0.1 --port 47821
-```
-
-The endpoint is `http://127.0.0.1:47821/mcp`. Binding anything other than loopback requires `SSH_MCP_HTTP_TOKEN`. Put TLS on a reverse proxy you operate if a remote client must reach the gateway. Do not send this process's traffic through a vendor relay.
+`node dist/index.js http` still listens on `127.0.0.1:47821` at `/mcp`. Binding anything other than loopback requires `SSH_MCP_HTTP_TOKEN`. That listener is not the client setup, and it is not a hosted gateway.
 
 | Environment variable | Purpose |
 | --- | --- |
@@ -84,9 +78,11 @@ The endpoint is `http://127.0.0.1:47821/mcp`. Binding anything other than loopba
 | `ssh_sessions` | List sessions. No key paths. |
 | `ssh_audit_log` | Read recent audit entries. |
 
-## Connect it in Cursor
+## Connect a local client
 
-Build first (`npm run build`). Add this to `~/.cursor/mcp.json` for every project, or to `.cursor/mcp.json` in one project. Use the absolute path to `dist/index.js`.
+Build first (`npm run build`). The package is not on npm. Point the client at `node` and the absolute path of `dist/index.js`. [docs/local-clients.md](docs/local-clients.md) has the copy-paste file or form for each client whose public docs were checked: Grok Build, Claude Desktop, ChatGPT desktop, Codex CLI, the Codex IDE extension, 豆包工作, 千问办公, DeepSeek Harness, Kimi Code, MiniMax Code, and Google Antigravity (App, IDE, and CLI).
+
+Grok Build uses `~/.cursor/mcp.json` or `.cursor/mcp.json`:
 
 ```json
 {
@@ -100,23 +96,15 @@ Build first (`npm run build`). Add this to `~/.cursor/mcp.json` for every projec
 }
 ```
 
-Restart Cursor, or reload MCP from Customize. Leave the approval prompt on for `ssh_approve` and `ssh_apply`. Auto-run would let the model press its own approval button. Do not put an account password in this file.
+Reload MCP from Customize. Leave the approval prompt on for `ssh_approve` and `ssh_apply`. Auto-run would let the model press its own approval button. Do not put an account password in this file.
 
 Install the skill by copying `skills/ssh-with-approval` to `~/.cursor/skills/ssh-with-approval`.
 
-This repository is also a Cursor plugin. `.cursor-plugin/plugin.json` points at the skill, and `mcp.json` starts `node ${CURSOR_PLUGIN_ROOT}/dist/index.js`. The `dist/` directory is produced by `npm run build` and is not committed. Load the plugin only after that build.
+This repository is also a Grok Build plugin. `.cursor-plugin/plugin.json` points at the skill, and `mcp.json` starts `node ${CURSOR_PLUGIN_ROOT}/dist/index.js`. `dist/` is the output of `npm run build` and is committed with the server.
 
 The square logo is `assets/brand/icon.png`.
 
-## Connect it in Grok Bot
-
-Grok Bot can run a stdio MCP server, but that process runs on the Bot's cloud computer. Do not use that path for SSH with Approval. The password and the session would leave your machine.
-
-Run the HTTP gateway on a machine you control. Keep `known_hosts` there. The account password is supplied at login and stays in that process's memory. If Grok Bot must reach the gateway, expose HTTPS from your own proxy and set `SSH_MCP_HTTP_TOKEN`. Then, in a Grok Bot chat, ask it to add a custom MCP server at that URL. Grok Bot speaks Streamable HTTP. Its outbound calls come from the published egress IPs, so a laptop on loopback is not reachable until you tunnel or proxy it yourself.
-
-Save the skill as a private skill: paste `skills/ssh-with-approval/SKILL.md` and ask Grok Bot to save it. Invoke it with `/` in the desktop composer. If it is missing, check Your plugins, then Manage plugins and skills, then Private skills.
-
-The Grok Marketplace bot template name is **SSH with Approval**. The template text is `templates/grok-bot/README.md`. It has no custom code and no credentials. The skill is the workflow. The MCP server is the capability.
+Grok Bot's stdio process runs on the Bot's cloud computer. That is not a local client. Antigravity Remote Agents at `antigravity.google.com` are unverified for launching Node on your computer. The support matrix in the client page records both.
 
 ## Safety layer
 
@@ -124,11 +112,9 @@ Most requests are one command on the open session. If the command mutates or des
 
 `ssh_plan` and `ssh_apply` are the same gate for a sequence. The plan stores the hosts and the exact commands. Approving it runs only that plan. Passing a different command list or host list does not run. A denied, expired, or already used plan does not run. Reply with the answer in natural language. The plan details are evidence, not the lead.
 
-## Marketplace
+## Brand
 
-Submit at <https://grok.com/marketplace/submit-a-plugin>. The form takes an MCP server URL or a public GitHub repository, a square logo, and a short description. You can ask to be listed on Grok Bot, Cursor, or both. Grok itself is marked coming soon on the form.
-
-Every submission is reviewed before it is listed. Listing is not instant. `templates/marketplace.md` has the asset map and a reviewer note. The official files are in `assets/brand/`: `icon.png` (1024, transparent corners), `wordmark.png`, and `cover.png`. The same icon is also stored at 1024, 512, 256, 128, 64, and 32 as `icon-1024.png` through `icon-32.png`. The corners outside the rounded rectangle are transparent.
+The official files are in `assets/brand/`: `icon.png` (1024, transparent corners), `wordmark.png`, and `cover.png`. The same icon is also stored at 1024, 512, 256, 128, 64, and 32 as `icon-1024.png` through `icon-32.png`. The corners outside the rounded rectangle are transparent. `templates/marketplace.md` maps those files. A marketplace listing is not how an operator connects this server.
 
 ## Development
 
@@ -142,4 +128,4 @@ Tests cover password login, session reuse, password redaction in audit logs and 
 
 ## What this server will not do
 
-It will not disable host-key checking, write the account password to disk or to the audit log, store a secret you put on the command line, or forward the SSH session to a vendor. It does not ship a web dashboard, a cloud relay, or an automatic rollback. Wrappers for Claude plugin bundles and OpenAI or Codex plugins are left for later. The skill is plain Agent Skills markdown so those wrappers can point at the same file.
+It will not disable host-key checking, write the account password to disk or to the audit log, store a secret you put on the command line, or forward the SSH session to a vendor. It does not ship a web dashboard, a hosted gateway, or an automatic rollback. Client setup is the local stdio configuration in `docs/local-clients.md`. The skill is plain Agent Skills markdown.

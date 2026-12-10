@@ -19,10 +19,8 @@ The mark is a dark navy plate, a teal terminal window with a `>_` prompt, and a 
 
 SSH with Approval lets an assistant connect to one host over SSH, read the output, and stop before a mutating or destructive command runs. The human approves that command. Keys and session traffic stay on your machine.
 
-## Submit
+## Connection
 
-<https://grok.com/marketplace/submit-a-plugin> accepts an MCP server URL or a public GitHub repository. Choose Grok Bot, Cursor, or both. Every submission is reviewed before it is listed. Listing is not instant.
+Operators connect a local stdio Node process. The per-client files and forms are in `docs/local-clients.md`. A marketplace submission, a public repository requirement, and a hosted HTTPS gateway are not the product path.
 
-For Grok Bot, submit the HTTPS URL of a gateway you host, or the public repository plus the instruction that operators run the server themselves. Do not submit a setup that places private keys on the Bot's cloud computer.
-
-Suggested test note for reviewers: build with `npm install && npm test && npm run build`. Connect the stdio server in Cursor. Run `ssh_exec` with `rm -rf /tmp/ssh-with-approval-test` and confirm the command does not run until `ssh_approve`. No test credentials are required for that check. A live host needs a key the reviewer already trusts and a `known_hosts` entry.
+Suggested check: build with `npm install && npm test && npm run build`. Connect the stdio server in Grok Build. Run `ssh_exec` with `rm -rf /tmp/ssh-with-approval-test` and confirm the command does not run until `ssh_approve`. No test credentials are required for that check. A live host needs a key the reviewer already trusts and a `known_hosts` entry.
