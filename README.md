@@ -110,6 +110,12 @@ node dist/index.js
 
 ## Use it from a local AI client
 
+Obtain this checkout first. The install steps below work in this checkout.
+
+```bash
+git clone https://github.com/JackSuSu/ssh-with-approval.git
+```
+
 Each subsection below is one client: install, configure, then use. The support matrix, the sources, and the same configs are in [docs/local-clients.md](docs/local-clients.md). This package is not on npm. Every working command is `node` plus the absolute path to `dist/index.js` from this checkout. `npx -y ssh-with-approval` is only the shape after a future publish.
 
 Replace `/absolute/path/to/dist/index.js` with the real path. Do not put an account password in any config file. Leave the client's approval prompt on for `ssh_approve` and `ssh_apply`. A client that auto-runs those two tools lets the model approve its own command.
