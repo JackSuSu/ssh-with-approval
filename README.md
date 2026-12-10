@@ -2,6 +2,8 @@
 
 # SSH with Approval
 
+Official website: [https://ssh.aqhub.cloud/](https://ssh.aqhub.cloud/)
+
 SSH with Approval lets an assistant answer a person who is talking normally. The person says what they want. The assistant turns that into Linux commands, runs them on an open SSH session, and replies in plain language. “Help me check the server specs” comes back as “4 cores, 16GB memory, 128GB disk,” not a dump of commands.
 
 ![Example: asking in plain language for a server's hardware specs, and the plain-language answer](assets/examples/hardware-check-en.png)
@@ -109,6 +111,12 @@ node dist/index.js
 | `ssh_audit_log` | Read recent audit entries. |
 
 ## Use it from a local AI client
+
+Obtain this checkout first. The install steps below work in this checkout.
+
+```bash
+git clone https://github.com/JackSuSu/ssh-with-approval.git
+```
 
 Each subsection below is one client: install, configure, then use. The support matrix, the sources, and the same configs are in [docs/local-clients.md](docs/local-clients.md). This package is not on npm. Every working command is `node` plus the absolute path to `dist/index.js` from this checkout. `npx -y ssh-with-approval` is only the shape after a future publish.
 
