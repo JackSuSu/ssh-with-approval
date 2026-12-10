@@ -1,6 +1,5 @@
 {
   "name": "ssh-with-approval",
-  "private": true,
   "version": "2.0.0",
   "description": "SSH with Approval: natural-language requests become Linux commands on a session opened with IP, username, and password.",
   "type": "module",
