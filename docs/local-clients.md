@@ -2,6 +2,8 @@
 
 SSH with Approval runs as a Node MCP server on the operator's computer. The client starts that process and speaks MCP over stdio. Login stays on `ssh_connect`: server IP, username, and password. The password is held in memory for that login. It does not go in a client config, an example, the audit log, or a tool result.
 
+README.md has the install, configure, and use steps for each client below. This page is the support matrix and the config reference. The two files use the same paths, fields, and labels.
+
 Build before you point a client at the files in this checkout:
 
 ```bash

@@ -81,6 +81,47 @@ describe("local client documentation", () => {
     assert.equal(clients.includes("Bearer "), false);
   });
 
+  it("gives README install, configure, and use steps for each supported client", async () => {
+    const readme = await text("README.md");
+    const clients = [
+      "Grok Build",
+      "Claude Desktop",
+      "Codex CLI",
+      "Codex IDE extension",
+      "豆包工作",
+      "千问办公",
+      "DeepSeek Harness",
+      "Kimi Code",
+      "MiniMax Code",
+      "Google Antigravity",
+      "VS Code with GitHub Copilot",
+      "Claude Code",
+      "Gemini CLI",
+      "TRAE",
+      "WorkBuddy",
+    ];
+    for (const name of clients) {
+      const start = readme.indexOf(`### ${name}\n`);
+      assert.equal(start >= 0, true, name);
+      const next = readme.indexOf("\n### ", start + 4);
+      const section = readme.slice(start, next === -1 ? undefined : next);
+      assert.equal(section.includes("#### Install"), true, name);
+      assert.equal(section.includes("#### Configure"), true, name);
+      assert.equal(section.includes("#### Use"), true, name);
+      assert.equal(section.includes("npm install"), true, name);
+      assert.equal(section.includes("npm test"), true, name);
+      assert.equal(section.includes("npm run build"), true, name);
+      assert.equal(section.includes("ssh_connect"), true, name);
+      assert.equal(section.includes("ssh_approve"), true, name);
+      assert.equal(section.includes("ssh_apply"), true, name);
+    }
+    assert.equal(readme.includes("Kimi Work"), false);
+    assert.match(readme, /ChatGPT desktop is conditional, not supported/);
+    assert.match(readme, /Gemini Code Assist IDE is unverified/);
+    assert.match(readme, /Antigravity Remote Agents at `antigravity\.google\.com` are unverified/);
+    assert.match(readme, /Grok Bot is out of path/);
+  });
+
   it("keeps stdio as the product path", async () => {
     const readme = await text("README.md");
     const help = await text("src/index.ts");
