@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSH with Approval — Approve before it runs</title>
+  <meta name="description" content="SSH with Approval 是一个装在你电脑上的本地 MCP 服务。你在常用的 AI 客户端里说出想做什么，它把需求变成 Linux 命令，通过 SSH 在服务器上执行，再用大白话告诉你结果。">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/ssh-with-approval-icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/ssh-with-approval-icon-64.png">
+  <link rel="apple-touch-icon" href="assets/brand/ssh-with-approval-icon-256.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <!-- 尽早确定语言，避免英文访客先看到中文再闪一下 -->
+  <script>
+    (function () {
+      var lang = 'zh';
+      try {
+        var q = new URLSearchParams(location.search).get('lang');
+        var s = localStorage.getItem('swa-lang');
+        if (q === 'en' || q === 'zh') lang = q;
+        else if (s === 'en' || s === 'zh') lang = s;
+      } catch (e) {}
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.documentElement.setAttribute('data-lang', lang);
+      if (lang === 'en') document.documentElement.classList.add('i18n-pending');
+    })();
+  </script>
+  <script src="js/content.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="a11y.skip">跳到正文</a>
+
+  <!-- ============ 顶部导航 ============ -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" data-i18n-attr="aria-label:a11y.home" aria-label="SSH with Approval 首页">
+        <img class="brand-icon" src="assets/brand/ssh-with-approval-icon-128.png" width="40" height="40" alt="">
+        <span class="brand-text">
+          <span class="brand-name">SSH with Approval</span>
+          <span class="brand-tagline">Approve before it runs</span>
+        </span>
+      </a>
+      <nav class="site-nav" id="site-nav" data-i18n-attr="aria-label:a11y.nav" aria-label="主导航">
+        <ul>
+          <li><a href="#what" data-i18n="nav.what">它是什么</a></li>
+          <li><a href="#how" data-i18n="nav.how">工作原理</a></li>
+          <li><a href="#safety" data-i18n="nav.safety">安全审批</a></li>
+          <li><a href="#clients" data-i18n="nav.clients">支持的客户端</a></li>
+          <li><a href="#install" data-i18n="nav.install">安装</a></li>
+          <li><a href="#faq" data-i18n="nav.faq">常见问题</a></li>
+        </ul>
+
+        <!-- 移动端菜单里的 GitHub / 下载（带标注） -->
+        <div class="nav-extra">
+          <div class="nav-extra-row">
+            <a class="gh-link" href="https://github.com/JackSuSu/ssh-with-approval" target="_blank" rel="noopener noreferrer">
+              <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              <span data-i18n="nav.github">GitHub</span>
+            </a>
+            <span class="label-note" data-i18n="label.githubPrivate">私有仓库，外部暂时无法打开</span>
+          </div>
+          <div class="nav-extra-row">
+            <span class="dl-placeholder" aria-disabled="true">
+              <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              <span data-i18n="nav.download">下载</span>
+            </span>
+            <span class="label-note" data-i18n="label.downloadTbd">待定 · npm 包尚未发布</span>
+          </div>
+        </div>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" data-i18n-attr="aria-label:a11y.lang" aria-label="语言">
+          <button type="button" data-set-lang="zh" lang="zh-CN" aria-pressed="true">中文</button>
+          <span class="lang-sep" aria-hidden="true">/</span>
+          <button type="button" data-set-lang="en" lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="gh-link gh-link-desktop" href="https://github.com/JackSuSu/ssh-with-approval" target="_blank" rel="noopener noreferrer" aria-describedby="gh-note-desktop">
+          <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          <span data-i18n="nav.github">GitHub</span>
+          <span class="gh-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg></span>
+        </a>
+        <span class="sr-only" id="gh-note-desktop" data-i18n="label.githubPrivate">私有仓库，外部暂时无法打开</span>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-i18n-attr="aria-label:a11y.menuOpen" aria-label="打开菜单">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ============ 2. 首屏 / Hero ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <!-- COPY: hero -->
+          <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span><span class="eyebrow-text">SSH with Approval</span></p>
+          <h1 id="hero-title" class="hero-title" data-i18n="hero.headline">用平常的话管理服务器，<br>运行之前，先经你批准。</h1>
+          <p class="hero-lead" data-i18n="hero.sub">SSH with Approval 是一个装在你电脑上的本地 MCP 服务。你在常用的 AI 客户端里说出想做什么，它把需求变成 Linux 命令，通过 SSH 在服务器上执行，再用大白话告诉你结果。会修改或删除东西的命令，要你点头之后才会运行。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#how" data-i18n="hero.btnPrimary">了解工作原理</a>
+            <a class="btn btn-ghost" href="#clients" data-i18n="hero.btnSecondary">查看支持的客户端</a>
+          </div>
+          <!-- /COPY: hero -->
+
+          <!-- GitHub / 下载 标注 -->
+          <div class="hero-links">
+            <div class="hero-link-row">
+              <a class="gh-link" href="https://github.com/JackSuSu/ssh-with-approval" target="_blank" rel="noopener noreferrer">
+                <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+                <span data-i18n="nav.github">GitHub</span>
+                <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+              </a>
+              <span class="label-note" data-i18n="label.githubPrivate">私有仓库，外部暂时无法打开</span>
+            </div>
+            <div class="hero-link-row">
+              <span class="dl-placeholder" aria-disabled="true">
+                <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+                <span data-i18n="nav.download">下载</span>
+              </span>
+              <span class="label-note" data-i18n="label.downloadTbd">待定 · npm 包尚未发布</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <div class="visual-glow" aria-hidden="true"></div>
+          <picture>
+            <source media="(max-width: 600px)" srcset="assets/brand/approval-card-crop.png" width="408" height="399">
+            <img class="hero-card-img" src="assets/brand/approval-card-with-server-crop.png" width="626" height="399"
+               data-i18n-attr="alt:hero.visualAlt"
+               alt="官方封面中的审批卡片：终端窗口显示 systemctl restart nginx，下方提示 Approval required（This command will modify system state.），并有一个 Approve 按钮。">
+          </picture>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. 它是什么 / What it is ============ -->
+    <section class="section" id="what" aria-labelledby="what-title">
+      <div class="container what-grid">
+        <div class="what-copy">
+          <!-- COPY: what -->
+          <header class="section-head section-head-left">
+            <p class="section-kicker"><span>01</span> <span data-i18n="nav.what">它是什么</span></p>
+            <h2 id="what-title" data-i18n="what.title">说人话，拿结果</h2>
+            <p class="section-lead" data-i18n="what.body">你不需要记住命令，也不用盯着一屏输出。像和同事聊天一样说出需求，AI 负责把它变成命令、执行，再把结果整理成你看得懂的话。它没有固定场景，你想让服务器做什么，都可以直接说。</p>
+          </header>
+          <!-- /COPY: what -->
+          <!-- COPY: what-note -->
+          <div class="note-card">
+            <span class="note-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <p data-i18n="what.note">它不是终端图形界面，也不是云端中转服务。SSH 会话一直留在你自己电脑上的这个进程里。</p>
+          </div>
+          <!-- /COPY: what-note -->
+        </div>
+
+        <!-- COPY: example -->
+        <div class="chat-window" data-i18n-attr="aria-label:what.exampleTitle" aria-label="对话示例">
+          <div class="window-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="window-title"><span class="mono-prompt" aria-hidden="true">&lt;/&gt;</span> <span data-i18n="what.exampleTitle">对话示例</span></span>
+          </div>
+          <div class="chat-body">
+            <div class="msg msg-user">
+              <span class="msg-role" data-i18n="what.userRole">用户</span>
+              <p class="msg-bubble" data-i18n="what.userMsg">帮我看看服务器配置</p>
+            </div>
+            <div class="msg msg-ai">
+              <span class="msg-role" data-i18n="what.replyRole">回复</span>
+              <p class="msg-bubble" data-i18n="what.replyMsg">4 核、16GB 内存、128GB 硬盘</p>
+            </div>
+          </div>
+        </div>
+        <!-- /COPY: example -->
+      </div>
+    </section>
+
+    <!-- ============ 4. 工作原理 / How it works ============ -->
+    <section class="section section-alt" id="how" aria-labelledby="how-title">
+      <div class="container">
+        <!-- COPY: how -->
+        <header class="section-head">
+          <p class="section-kicker"><span>02</span> <span data-i18n="nav.how">工作原理</span></p>
+          <h2 id="how-title" data-i18n="how.title">全程在你的电脑上完成</h2>
+        </header>
+        <!-- /COPY: how -->
+
+        <div class="arch" role="img" data-i18n-attr="aria-label:arch.aria" aria-label="架构示意：在你的电脑上，AI 客户端通过 stdio 连接本机的 Node MCP 服务 SSH with Approval；该服务通过 SSH 连接你的服务器。">
+          <div class="arch-local">
+            <span class="arch-zone-label"><span class="mono-prompt" aria-hidden="true">&gt;_</span> <span data-i18n="arch.local">你的电脑</span></span>
+            <div class="arch-node">
+              <span class="arch-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              </span>
+              <span class="arch-name" data-i18n="arch.client">AI 客户端</span>
+              <span class="arch-sub" data-i18n="arch.clientSub">你常用的对话</span>
+            </div>
+            <div class="arch-link">
+              <span class="arch-link-label">stdio</span>
+              <span class="arch-link-line" aria-hidden="true"></span>
+            </div>
+            <div class="arch-node arch-node-core">
+              <img src="assets/brand/ssh-with-approval-icon-128.png" width="44" height="44" alt="">
+              <span class="arch-name" data-i18n="arch.node">Node MCP 服务</span>
+              <span class="arch-sub">SSH with Approval</span>
+            </div>
+          </div>
+          <div class="arch-link arch-link-ssh">
+            <span class="arch-link-label">SSH</span>
+            <span class="arch-link-line" aria-hidden="true"></span>
+          </div>
+          <div class="arch-remote">
+            <span class="arch-zone-label" data-i18n="arch.remote">远程</span>
+            <div class="arch-node">
+              <span class="arch-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01"/></svg>
+              </span>
+              <span class="arch-name" data-i18n="arch.server">你的服务器</span>
+              <span class="arch-sub">Linux</span>
+            </div>
+          </div>
+        </div>
+
+        <ol class="steps-grid">
+          <!-- COPY: how-steps -->
+          <li class="step-card">
+            <span class="step-num">1</span>
+            <h3 data-i18n="how.s1Title">你在 AI 客户端里提需求</h3>
+            <p data-i18n="how.s1Body">在 Grok Build、Claude Desktop、Codex 等你常用的客户端里，用平常的话说明想做什么。</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">2</span>
+            <h3 data-i18n="how.s2Title">AI 把需求变成命令</h3>
+            <p data-i18n="how.s2Body">AI 理解你的意思，写出对应的 Linux 命令。</p>
+          </li>
+          <li class="step-card step-card-key">
+            <span class="step-num">3</span>
+            <h3 data-i18n="how.s3Title">本机的 Node MCP 服务执行</h3>
+            <p data-i18n="how.s3Body">客户端在你电脑上启动这个 Node 服务，由它通过 SSH 连接你的服务器。会改动东西的命令，会先停下来等你批准。</p>
+          </li>
+          <li class="step-card">
+            <span class="step-num">4</span>
+            <h3 data-i18n="how.s4Title">用大白话回复你</h3>
+            <p data-i18n="how.s4Body">执行结果整理成简短清楚的回答，而不是一堆原始输出。</p>
+          </li>
+          <!-- /COPY: how-steps -->
+        </ol>
+
+        <!-- COPY: how-callout -->
+        <p class="local-callout">
+          <span class="local-callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <span data-i18n="how.callout">不经过任何云端中转。命令和 SSH 会话都从你自己的电脑发出。</span>
+        </p>
+        <!-- /COPY: how-callout -->
+      </div>
+    </section>
+
+    <!-- ============ 5. 安全审批 / Safe approvals ============ -->
+    <section class="section" id="safety" aria-labelledby="safety-title">
+      <div class="container">
+        <!-- COPY: safety -->
+        <header class="section-head">
+          <p class="section-kicker"><span>03</span> <span data-i18n="nav.safety">安全审批</span></p>
+          <h2 id="safety-title" data-i18n="safety.title">只读的直接做，会改动的先问你</h2>
+        </header>
+        <!-- /COPY: safety -->
+
+        <div class="risk-table-wrap">
+          <table class="risk-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="safety.thRisk">风险等级</th>
+                <th scope="col" data-i18n="safety.thExamples">例子</th>
+                <th scope="col" data-i18n="safety.thAction">服务怎么处理</th>
+              </tr>
+            </thead>
+            <!-- COPY: risk-table -->
+            <tbody>
+              <tr class="risk-read">
+                <th scope="row"><span class="risk-badge risk-badge-read" data-i18n="safety.read">只读</span></th>
+                <td data-i18n-attr="data-label:safety.thExamples" data-label="例子"><span class="cmd-list"><code>ls</code><code>journalctl</code><code>git status</code><code>kubectl get</code></span></td>
+                <td data-i18n-attr="data-label:safety.thAction" data-label="服务怎么处理"><span class="risk-action risk-action-ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="safety.readAction">直接执行，并记录审计</span></span></td>
+              </tr>
+              <tr class="risk-mutate">
+                <th scope="row"><span class="risk-badge risk-badge-mutate" data-i18n="safety.mutate">修改</span></th>
+                <td data-i18n-attr="data-label:safety.thExamples" data-label="例子"><span class="cmd-list"><code>systemctl restart</code><code>git push</code><code data-i18n="safety.mutateExample3">用 <span class="op">&gt;</span> 写文件</code></span></td>
+                <td data-i18n-attr="data-label:safety.thAction" data-label="服务怎么处理"><span class="risk-action risk-action-hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4M12 15.5v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="safety.mutateAction">不执行，先请你批准</span></span></td>
+              </tr>
+              <tr class="risk-destroy">
+                <th scope="row"><span class="risk-badge risk-badge-destroy" data-i18n="safety.destroy">破坏性</span></th>
+                <td data-i18n-attr="data-label:safety.thExamples" data-label="例子"><span class="cmd-list"><code>rm</code><code>mkfs</code><code>reboot</code><code>kubectl delete</code><code>curl | bash</code></span></td>
+                <td data-i18n-attr="data-label:safety.thAction" data-label="服务怎么处理"><span class="risk-action risk-action-hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v4M12 15.5v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="safety.destroyAction">同样先请你批准，审计里记为更高风险</span></span></td>
+              </tr>
+            </tbody>
+            <!-- /COPY: risk-table -->
+          </table>
+        </div>
+
+        <h3 class="subhead" data-i18n="safety.moreTitle">其他安全设计</h3>
+        <div class="feature-grid feature-grid-3">
+          <!-- COPY: safety-features -->
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M12 8v4M12 15.5v.01"/></svg></span>
+            <p data-i18n="safety.f1">不在只读名单里的命令都要批准。判断不了的命令，一律按需要批准处理。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M12 14v2"/></svg></span>
+            <p data-i18n="safety.f2">批准针对的是那一条具体命令，批准时不能改动命令。批准只能由你来点，AI 不能替你点。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M8.5 11.5h7M8.5 14.5h4"/></svg></span>
+            <p data-i18n="safety.f3">主机指纹会对照 OpenSSH 的 <code>known_hosts</code> 检查，没有关闭这个检查的选项。指纹缺失或不一致时，拒绝连接。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="11" rx="2"/><path d="M7 9h10M7 12h6M8 20h8"/></svg></span>
+            <p data-i18n="safety.f4">登录密码只保存在内存里，不会写进审计日志、返回结果或磁盘。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l2 2M14 8l2 2"/></svg></span>
+            <p data-i18n="safety.f5">命令里夹带密码、令牌或私钥的，会被拒绝，也不会被保存。</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></span>
+            <p data-i18n="safety.f6"><code>vim</code>、不带 <code>-b</code> 的 <code>top</code> 这类交互式程序不会执行。</p>
+          </article>
+          <!-- /COPY: safety-features -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 6. 审批流程 / Approval flow ============ -->
+    <section class="section section-alt" id="flow" aria-labelledby="flow-title">
+      <div class="container">
+        <!-- COPY: flow -->
+        <header class="section-head">
+          <p class="section-kicker"><span>04</span> <span data-i18n="flow.kicker">审批流程</span></p>
+          <h2 id="flow-title" data-i18n="flow.title">每一处改动，都由你决定</h2>
+        </header>
+        <!-- /COPY: flow -->
+
+        <div class="flow-grid">
+          <!-- COPY: flow-single -->
+          <article class="flow-card flow-card-prose">
+            <span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/><path d="M8.5 16.5l2 2 4-4"/></svg></span>
+            <h3 data-i18n="flow.singleTitle">单条命令</h3>
+            <p data-i18n="flow.singleBody">AI 提出一条会改动东西的命令，服务先停下来。支持审批卡片的客户端会直接弹出卡片；其他客户端会返回一个待批准的请求。你选择批准，命令只执行一次；你选择拒绝，命令不会执行。</p>
+          </article>
+          <!-- /COPY: flow-single -->
+
+          <!-- COPY: flow-plan -->
+          <article class="flow-card flow-card-prose">
+            <span class="flow-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19" cy="17" r="2.5"/></svg></span>
+            <h3 data-i18n="flow.planTitle">计划审批</h3>
+            <p data-i18n="flow.planBody">要在一台或多台主机上执行一串命令时，可以先存成一个“计划”。计划里的主机和命令是固定的。你批准后，只执行存好的这个计划，而且只执行一次；换成别的命令或别的主机，都不会执行。</p>
+          </article>
+          <!-- /COPY: flow-plan -->
+        </div>
+
+        <!-- COPY: flow-denied -->
+        <div class="denied-note">
+          <span class="denied-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+          <p><strong data-i18n="flow.deniedTitle">拒绝或超时</strong><span class="denied-sep" aria-hidden="true">·</span><span data-i18n="flow.deniedBody">被拒绝或超时的请求不会执行。</span></p>
+        </div>
+        <!-- /COPY: flow-denied -->
+      </div>
+    </section>
+
+    <!-- ============ 7. 审计日志 / Audit log ============ -->
+    <section class="section" id="audit" aria-labelledby="audit-title">
+      <div class="container audit-grid">
+        <div class="audit-copy">
+          <!-- COPY: audit -->
+          <header class="section-head section-head-left">
+            <p class="section-kicker"><span>05</span> <span data-i18n="audit.kicker">审计日志</span></p>
+            <h2 id="audit-title" data-i18n="audit.title">做过什么，都有记录</h2>
+            <p class="section-lead" data-i18n="audit.body">每次执行都会记一条审计，包括时间、主机、用户、命令、风险等级、批准结果和简短结果。日志保存在你电脑上的本地文件里（默认 <code>~/.local/state/ssh-with-approval/audit.jsonl</code>，只有你本人能读写）。账号密码会被去掉，输出里常见的其他敏感信息也会先遮盖，再写入日志。</p>
+          </header>
+          <!-- /COPY: audit -->
+        </div>
+        <div class="audit-visual">
+          <div class="code-window">
+            <div class="window-bar">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="window-title">audit.jsonl</span>
+              <span class="window-meta">JSONL</span>
+            </div>
+            <ul class="field-list" data-i18n-attr="aria-label:audit.listAria" aria-label="审计日志记录的内容">
+              <!-- COPY: audit-fields -->
+              <li><span class="field-name" data-i18n="audit.aTime">时间</span></li>
+              <li><span class="field-name" data-i18n="audit.aHost">主机</span></li>
+              <li><span class="field-name" data-i18n="audit.aUser">用户</span></li>
+              <li><span class="field-name" data-i18n="audit.aCommand">命令</span></li>
+              <li><span class="field-name" data-i18n="audit.aRisk">风险等级</span></li>
+              <li><span class="field-name" data-i18n="audit.aApproval">批准结果</span></li>
+              <li><span class="field-name" data-i18n="audit.aResult">简短结果</span></li>
+              <!-- /COPY: audit-fields -->
+            </ul>
+            <div class="path-row"><span class="path-label" data-i18n="audit.pathLabel">默认路径</span><code>~/.local/<wbr>state/<wbr><span class="nw">ssh-with-approval/</span><wbr>audit.jsonl</code></div>
+            <p class="code-caption" data-i18n="audit.caption">每条审计记录包含的内容（示意，非真实日志）</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 8. MCP 工具一览 / MCP tools ============ -->
+    <section class="section section-alt" id="tools" aria-labelledby="tools-title">
+      <div class="container">
+        <!-- COPY: tools -->
+        <header class="section-head">
+          <h2 id="tools-title" data-i18n="tools.title">MCP 工具一览</h2>
+        </header>
+        <div class="tools-grid">
+          <div class="tool"><code>ssh_connect</code><p data-i18n="tools.connect">用服务器 IP、用户名和密码登录，建立会话</p></div>
+          <div class="tool"><code>ssh_exec</code><p data-i18n="tools.exec">执行命令；如果需要批准，就先停下来</p></div>
+          <div class="tool"><code>ssh_approve</code><p data-i18n="tools.approve">批准或拒绝一条待处理的命令，只能用一次</p></div>
+          <div class="tool"><code>ssh_plan</code><p data-i18n="tools.plan">提交一个计划：主机、具体命令和说明，不会执行</p></div>
+          <div class="tool"><code>ssh_apply</code><p data-i18n="tools.apply">批准或拒绝已存的计划，只执行这个计划一次</p></div>
+          <div class="tool"><code>ssh_disconnect</code><p data-i18n="tools.disconnect">关闭会话，并清掉它的待批准请求</p></div>
+          <div class="tool"><code>ssh_sessions</code><p data-i18n="tools.sessions">查看当前会话</p></div>
+          <div class="tool"><code>ssh_audit_log</code><p data-i18n="tools.audit">查看最近的审计记录</p></div>
+        </div>
+        <!-- /COPY: tools -->
+      </div>
+    </section>
+
+    <!-- ============ 9. 支持的客户端 / Supported clients ============ -->
+    <section class="section" id="clients" aria-labelledby="clients-title">
+      <div class="container">
+        <!-- COPY: clients -->
+        <header class="section-head">
+          <p class="section-kicker"><span>06</span> <span data-i18n="nav.clients">支持的客户端</span></p>
+          <h2 id="clients-title" data-i18n="clients.title">在你常用的 AI 客户端里就能用</h2>
+          <p class="section-lead" data-i18n="clients.lead">以下是 2026 年 12 月 10 日对照各客户端官方文档核对的结果。它们都能在你的电脑上启动这个本地 Node 服务。</p>
+        </header>
+        <!-- /COPY: clients -->
+
+        <div class="client-legend" aria-hidden="true">
+          <span class="legend-item"><i class="status-dot status-ok"></i><span data-i18n="clients.supported">确认支持</span></span>
+          <span class="legend-item"><i class="status-dot status-cond"></i><span data-i18n="clients.conditional">有条件支持</span></span>
+        </div>
+
+        <ul class="client-grid">
+          <!-- COPY: client-list -->
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">Grok Build / Cursor</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">Claude Desktop</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">Codex CLI</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.codexIde">Codex IDE 扩展</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.doubao">豆包工作</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.qwen">千问办公桌面端</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">DeepSeek Harness</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.kimi">Kimi Code 桌面端</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.minimax">MiniMax Code 桌面端</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.antigravity">谷歌 Antigravity</span><span class="client-note" data-i18n="clients.antigravityNote">桌面 App、IDE、命令行</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">VS Code + GitHub Copilot</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">Claude Code</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">Gemini CLI</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name">TRAE</span><span class="client-note" data-i18n="clients.traeNote">运行环境选 Local</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <li class="client"><i class="status-dot status-ok" aria-hidden="true"></i><span class="client-name" data-i18n="clients.workbuddy">WorkBuddy 桌面端</span><span class="sr-only" data-i18n="clients.supported">确认支持</span></li>
+          <!-- /COPY: client-list -->
+        </ul>
+
+        <!-- COPY: client-conditional -->
+        <div class="conditional-card">
+          <div class="conditional-head">
+            <i class="status-dot status-cond" aria-hidden="true"></i>
+            <h3 data-i18n="clients.chatgpt">ChatGPT 桌面端</h3>
+            <span class="cond-badge" data-i18n="clients.conditional">有条件支持</span>
+          </div>
+          <p data-i18n="clients.chatgptBody">官方文档写了支持 STDIO，但有社区反馈说普通 Chat 会话用不了本地 MCP 工具。</p>
+        </div>
+        <!-- /COPY: client-conditional -->
+      </div>
+    </section>
+
+    <!-- ============ 10. 安装与接入 / Install and connect ============ -->
+    <section class="section section-alt" id="install" aria-labelledby="install-title">
+      <div class="container">
+        <!-- COPY: install -->
+        <header class="section-head">
+          <p class="section-kicker"><span>07</span> <span data-i18n="install.kicker">安装与接入</span></p>
+          <h2 id="install-title" data-i18n="install.title">三步接入你的 AI 客户端</h2>
+        </header>
+        <!-- /COPY: install -->
+
+        <div class="install-steps">
+          <!-- COPY: install-step1 -->
+          <div class="install-step">
+            <h3 class="step-title"><span class="step-badge">1</span><span data-i18n="install.s1">第 1 步：准备</span></h3>
+            <div class="step-panel">
+              <p data-i18n="install.s1Body">安装 Node.js 20 或更新版本，并确认你的电脑上有这台服务器的 <code>known_hosts</code> 记录。</p>
+            </div>
+          </div>
+          <!-- /COPY: install-step1 -->
+
+          <!-- COPY: install-step2 -->
+          <div class="install-step">
+            <h3 class="step-title"><span class="step-badge">2</span><span data-i18n="install.s2">第 2 步：本地构建</span></h3>
+            <div class="code-window">
+              <div class="window-bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="window-title" data-i18n="install.terminal">终端</span>
+                <button class="copy-btn" type="button" data-copy="build-code" data-i18n="copy">复制</button>
+              </div>
+              <pre class="code" id="build-code"><code><span class="c-prompt">$</span> npm install
+<span class="c-prompt">$</span> npm run build</code></pre>
+            </div>
+          </div>
+          <!-- /COPY: install-step2 -->
+
+          <!-- COPY: install-step3 -->
+          <div class="install-step">
+            <h3 class="step-title"><span class="step-badge">3</span><span data-i18n="install.s3">第 3 步：在客户端里配置</span></h3>
+            <p class="step-desc" data-i18n="install.s3Body">在客户端的 MCP 配置里，把启动命令设为 <code>node</code>，参数设为 <code>dist/index.js</code> 的绝对路径。例如 Grok Build 使用 <code>~/.cursor/mcp.json</code>：</p>
+            <div class="code-window">
+              <div class="window-bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="window-title">~/.cursor/mcp.json</span>
+                <button class="copy-btn" type="button" data-copy="client-code" data-i18n="copy">复制</button>
+              </div>
+              <pre class="code" id="client-code"><code>{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"]
+    }
+  }
+}</code></pre>
+            </div>
+          </div>
+          <!-- /COPY: install-step3 -->
+        </div>
+
+        <!-- COPY: install-notes -->
+        <div class="install-notes">
+          <div class="callout">
+            <span class="callout-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19L12 3z"/><path d="M12 10v4M12 17v.01"/></svg></span>
+            <p data-i18n="install.note1">其他客户端的配置方法见项目文档。请保持 <code>ssh_approve</code> 和 <code>ssh_apply</code> 的审批提示开启，不要让它自动运行。</p>
+          </div>
+          <div class="note-card">
+            <span class="note-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l2 2M14 8l2 2"/></svg></span>
+            <p data-i18n="install.note2">登录时使用服务器 IP、用户名和密码。不要把密码写进配置文件或聊天里。</p>
+          </div>
+        </div>
+        <!-- /COPY: install-notes -->
+
+        <!-- 下载入口（占位，不带链接） / GitHub -->
+        <div class="access-row">
+          <div class="access-item">
+            <span class="dl-placeholder" aria-disabled="true">
+              <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+              <span data-i18n="nav.download">下载</span>
+            </span>
+            <span class="label-note" data-i18n="label.downloadTbd">待定 · npm 包尚未发布</span>
+          </div>
+          <div class="access-item">
+            <a class="gh-link" href="https://github.com/JackSuSu/ssh-with-approval" target="_blank" rel="noopener noreferrer">
+              <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+              <span data-i18n="nav.github">GitHub</span>
+              <svg class="ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </a>
+            <span class="label-note" data-i18n="label.githubPrivate">私有仓库，外部暂时无法打开</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 11. 常见问题 / FAQ ============ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="container container-narrow">
+        <!-- COPY: faq-head -->
+        <header class="section-head">
+          <p class="section-kicker"><span>08</span> <span data-i18n="nav.faq">常见问题</span></p>
+          <h2 id="faq-title" data-i18n="faq.title">常见问题</h2>
+        </header>
+        <!-- /COPY: faq-head -->
+
+        <div class="faq-list">
+          <!-- COPY: faq -->
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q1">它会把我的服务器交给云端吗？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a1">不会。服务在你自己的电脑上运行，SSH 会话也从这台电脑发出，不经过云端中转。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q2">AI 会不会自己执行危险命令？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a2">会修改或删除东西的命令，必须你批准之后才会执行。批准只能由你来点。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q3">我的密码安全吗？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a3">密码只保存在内存里，不会写进审计日志、返回结果或磁盘。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q4">我需要会用 Linux 命令吗？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a4">不需要。你用平常的话说明需求，AI 负责写命令，结果也会用大白话告诉你。不过批准之前，建议看一眼它准备执行的命令。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q5">怎么登录服务器？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a5">用服务器 IP、账号用户名和密码。私钥或 ssh-agent 也可以作为补充方式。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q6">支持哪些 AI 客户端？</span></summary>
+            <div class="faq-body"><p><a class="inline-link" href="#clients" data-i18n="faq.a6">见上方“支持的客户端”。</a></p></div>
+          </details>
+          <details class="faq-item">
+            <summary><span class="faq-q" data-i18n="faq.q7">现在能下载吗？</span></summary>
+            <div class="faq-body"><p data-i18n="faq.a7">npm 包尚未发布，下载入口待定。</p></div>
+          </details>
+          <!-- /COPY: faq -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============ 12. 页脚 / Footer ============ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/brand/ssh-with-approval-icon-128.png" width="52" height="52" alt="">
+        <div>
+          <!-- COPY: footer -->
+          <p class="footer-name">SSH with Approval · Approve before it runs</p>
+          <p class="footer-tagline" data-i18n="footer.copyright">© 2026 SSH with Approval</p>
+          <!-- /COPY: footer -->
+        </div>
+      </div>
+      <div class="footer-links">
+        <div class="hero-link-row">
+          <a class="gh-link" href="https://github.com/JackSuSu/ssh-with-approval" target="_blank" rel="noopener noreferrer">
+            <svg class="gh-icon" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.4 7.4 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            <span data-i18n="nav.github">GitHub</span>
+          </a>
+          <span class="label-note" data-i18n="label.githubPrivate">私有仓库，外部暂时无法打开</span>
+        </div>
+        <div class="hero-link-row">
+          <span class="dl-placeholder" aria-disabled="true">
+            <svg class="dl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+            <span data-i18n="nav.download">下载</span>
+          </span>
+          <span class="label-note" data-i18n="label.downloadTbd">待定 · npm 包尚未发布</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+</body>
+</html>
