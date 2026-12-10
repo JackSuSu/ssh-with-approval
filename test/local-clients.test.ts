@@ -120,6 +120,27 @@ describe("local client documentation", () => {
     assert.match(readme, /Gemini Code Assist IDE is unverified/);
     assert.match(readme, /Antigravity Remote Agents at `antigravity\.google\.com` are unverified/);
     assert.match(readme, /Grok Bot is out of path/);
+    const icons = [
+      ["assets/clients/grok-build.svg", "#grok-build"],
+      ["assets/clients/claude.png", "#claude-desktop"],
+      ["assets/clients/codex.svg", "#codex-cli"],
+      ["assets/clients/codex.svg", "#codex-ide-extension"],
+      ["assets/clients/doubao-work.png", "#豆包工作"],
+      ["assets/clients/qwen-work.png", "#千问办公"],
+      ["assets/clients/deepseek-harness.svg", "#deepseek-harness"],
+      ["assets/clients/kimi.png", "#kimi-code"],
+      ["assets/clients/minimax-code.png", "#minimax-code"],
+      ["assets/clients/antigravity.png", "#google-antigravity"],
+      ["assets/clients/vscode-copilot.png", "#vs-code-with-github-copilot"],
+      ["assets/clients/claude.png", "#claude-code"],
+      ["assets/clients/gemini.png", "#gemini-cli"],
+      ["assets/clients/trae.png", "#trae"],
+      ["assets/clients/workbuddy.svg", "#workbuddy"],
+    ];
+    for (const [file, href] of icons) {
+      assert.equal(readme.includes(file), true, file);
+      assert.equal(readme.includes(href), true, href);
+    }
   });
 
   it("keeps stdio as the product path", async () => {

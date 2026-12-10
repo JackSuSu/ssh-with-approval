@@ -12,6 +12,30 @@ The chat you already use is the interface. This is not a terminal GUI and not a 
 
 [Use it from a local AI client](#use-it-from-a-local-ai-client)
 
+<table>
+  <tr>
+    <td align="center"><a href="#grok-build"><img src="assets/clients/grok-build.svg" alt="Grok Build" width="32" height="32"><br>Grok Build</a></td>
+    <td align="center"><a href="#claude-desktop"><img src="assets/clients/claude.png" alt="Claude Desktop" width="32" height="32"><br>Claude Desktop</a></td>
+    <td align="center"><a href="#codex-cli"><img src="assets/clients/codex.svg" alt="Codex CLI" width="32" height="32"><br>Codex CLI</a></td>
+    <td align="center"><a href="#codex-ide-extension"><img src="assets/clients/codex.svg" alt="Codex IDE extension" width="32" height="32"><br>Codex IDE extension</a></td>
+    <td align="center"><a href="#豆包工作"><img src="assets/clients/doubao-work.png" alt="豆包工作" width="32" height="32"><br>豆包工作</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="#千问办公"><img src="assets/clients/qwen-work.png" alt="千问办公" width="32" height="32"><br>千问办公</a></td>
+    <td align="center"><a href="#deepseek-harness"><img src="assets/clients/deepseek-harness.svg" alt="DeepSeek Harness" width="32" height="32"><br>DeepSeek Harness</a></td>
+    <td align="center"><a href="#kimi-code"><img src="assets/clients/kimi.png" alt="Kimi Code" width="32" height="32"><br>Kimi Code</a></td>
+    <td align="center"><a href="#minimax-code"><img src="assets/clients/minimax-code.png" alt="MiniMax Code" width="32" height="32"><br>MiniMax Code</a></td>
+    <td align="center"><a href="#google-antigravity"><img src="assets/clients/antigravity.png" alt="Google Antigravity" width="32" height="32"><br>Google Antigravity</a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="#vs-code-with-github-copilot"><img src="assets/clients/vscode-copilot.png" alt="VS Code with GitHub Copilot" width="32" height="32"><br>VS Code with GitHub Copilot</a></td>
+    <td align="center"><a href="#claude-code"><img src="assets/clients/claude.png" alt="Claude Code" width="32" height="32"><br>Claude Code</a></td>
+    <td align="center"><a href="#gemini-cli"><img src="assets/clients/gemini.png" alt="Gemini CLI" width="32" height="32"><br>Gemini CLI</a></td>
+    <td align="center"><a href="#trae"><img src="assets/clients/trae.png" alt="TRAE" width="32" height="32"><br>TRAE</a></td>
+    <td align="center"><a href="#workbuddy"><img src="assets/clients/workbuddy.svg" alt="WorkBuddy" width="32" height="32"><br>WorkBuddy</a></td>
+  </tr>
+</table>
+
 Support matrix and config reference: [docs/local-clients.md](docs/local-clients.md)
 
 ![SSH with Approval cover](assets/brand/cover.png)
