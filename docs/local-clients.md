@@ -18,13 +18,13 @@ The skill text is `skills/ssh-with-approval/SKILL.md`. Grok Build loads a copy a
 
 ## Support matrix
 
-Checked against each client's public documentation on 2026-12-10. "Supported" means this repository now has a copy-paste local stdio setup that matches that documentation. "Unverified" means the public page does not establish the claim, so this repository does not tell you to use that surface.
+Checked against each client's public documentation on 2026-12-10. "Supported" means this repository now has a copy-paste local stdio setup that matches that documentation. "Conditional" means the official page documents the local config, and a known limit keeps that client off the supported label. "Unverified" means the public page does not establish the claim, so this repository does not tell you to use that surface.
 
 | Client | Status | What the public docs establish |
 | --- | --- | --- |
 | Grok Build (Cursor editor) | Supported | `~/.cursor/mcp.json` or `.cursor/mcp.json`. stdio `command` / `args`. Approval prompts are on by default. |
 | Claude Desktop | Supported | `claude_desktop_config.json` with `command` and `args`. `npx` and a local program are the documented shape. |
-| ChatGPT desktop | Supported for the STDIO settings and the shared Codex file. Ordinary chat is unverified | Settings, MCP servers, STDIO. Same `~/.codex/config.toml` as Codex. |
+| ChatGPT desktop | Conditional | The desktop settings page documents STDIO and the shared Codex file. Community reports since August 2026 say ordinary Chat sessions cannot use local MCP tools, and that report is still open. |
 | Codex CLI | Supported | `~/.codex/config.toml` `[mcp_servers]` and `codex mcp add`. |
 | Codex IDE extension | Supported | Same file and the same STDIO fields as the desktop app. |
 | 豆包工作 | Supported | Custom connector, transport STDIO, separate command and arguments fields. |
@@ -33,6 +33,12 @@ Checked against each client's public documentation on 2026-12-10. "Supported" me
 | Kimi Code desktop | Supported | `~/.kimi-code/mcp.json` or `.kimi-code/mcp.json`. `command` means stdio. |
 | MiniMax Code desktop | Supported | `mcp.json`, including the documented example `~/.minimax/mcp.json`. `type: stdio`. |
 | Google Antigravity App, IDE, and CLI | Supported | `~/.gemini/config/mcp_config.json` or `.agents/mcp_config.json`. `command` starts a local stdio process. `agy mcp add` writes the global file. |
+| VS Code with GitHub Copilot | Supported | Copilot harness files: `~/.copilot/mcp-config.json` (or `$COPILOT_HOME/mcp-config.json`) and, when enabled, workspace `.mcp.json`. `mcpServers`, `type: stdio`, `command`, `args`. |
+| Claude Code | Supported | Project `.mcp.json`, or `mcpServers` inside `~/.claude.json`. stdio `command` and `args`. `claude mcp add`. |
+| Gemini CLI | Supported | `~/.gemini/settings.json` or `.gemini/settings.json`. `mcpServers` with `command` and `args`. |
+| Gemini Code Assist IDE | Unverified for the config file | Agent mode says MCP servers can be configured. The Code Assist pages checked here do not publish the file path or the stdio fields. |
+| TRAE | Supported when the runtime is Local | Settings, MCP, manual JSON. Project file `.trae/mcp.json`. `command` and `args`. |
+| WorkBuddy | Supported | User file `~/.codebuddy/.mcp.json`. Project file `.mcp.json`. `type: stdio`, `command`, `args`. |
 | Antigravity Remote Agents (`antigravity.google.com`) | Unverified | The MCP page discusses them for remote OAuth. It does not say they launch Node on the operator's computer. |
 | Grok Bot | Out of path | A stdio server there runs on the Bot's cloud computer. That is not this product. |
 
@@ -114,11 +120,13 @@ After a publish:
 
 The current guide says Claude asks for approval before a tool action. Keep that prompt. Do not put a password in this file. On Windows, if the log shows `ENOENT` for `npx`, the same guide says npm has to be on the PATH Claude Desktop actually uses.
 
-## ChatGPT desktop, Codex CLI, and the Codex IDE extension
+## Codex CLI, the Codex IDE extension, and the ChatGPT desktop app
 
 Source: <https://learn.chatgpt.com/docs/extend/mcp>.
 
-The ChatGPT desktop app, Codex CLI, and the Codex IDE extension share one Codex configuration. The default file is `~/.codex/config.toml`. A trusted project can use `.codex/config.toml`.
+Codex CLI and the Codex IDE extension are supported. The ChatGPT desktop app is conditional, not supported. The official page documents STDIO in the desktop app, and the same page says the desktop app, Codex CLI, and the IDE extension share one Codex configuration. Community reports since August 2026 say ordinary Chat sessions cannot use local MCP tools, and that report is still open. The official page does not confirm that limit. Use the file below for Codex. Do not treat a ChatGPT desktop Chat session as a working local client.
+
+The default file is `~/.codex/config.toml`. A trusted project can use `.codex/config.toml`.
 
 Desktop: Settings, MCP servers, Add server, STDIO, then the command, Save, Restart. The IDE extension uses the gear menu, MCP servers, Add server, STDIO, Save, Restart extension. The page describes that form as a name plus a command or a URL. The copy-paste below is the `config.toml` shape from the same page, which is where `args` and per-tool approval are defined.
 
@@ -145,7 +153,7 @@ codex mcp add ssh-with-approval -- node /absolute/path/to/dist/index.js
 
 `default_tools_approval_mode` accepts `auto`, `prompt`, `writes`, and `approve`. `prompt` asks before tools from this server. `approve` on `ssh_approve` and `ssh_apply` keeps a human prompt on the two tools that actually run a stored command.
 
-ChatGPT on the web reads plugins, not this local file. Some people report that local tools appear only in Work or Codex chats and not in ordinary chat. That report is unverified. The desktop page documents STDIO for the desktop app and does not confirm that limit.
+ChatGPT on the web reads plugins, not this local file. The desktop form is Settings, MCP servers, Add server, STDIO, then Save and Restart. That form is what the official page documents. It does not change the conditional label above.
 
 `environment_id` defaults to `local`. Leave it unset so the Node process stays on this computer.
 
@@ -339,6 +347,145 @@ The MCP page says unconfigured MCP tools run in Ask mode and wait for approval. 
 Remote Agents at `antigravity.google.com` are unverified for this product. The page mentions them when it describes OAuth for remote HTTP servers. It does not say those agents start a Node stdio process on the operator's computer. Do not point this server at that surface.
 
 The Antigravity SDK can construct a local stdio server in code and does not load `mcp_config.json` by itself. The JSON and `agy mcp add` snippets above are for the App, the IDE, and the CLI.
+
+## VS Code with GitHub Copilot
+
+Source: <https://code.visualstudio.com/docs/agents/reference/mcp-configuration>.
+
+New Copilot configuration uses a top-level `mcpServers` object. The user file is `$COPILOT_HOME/mcp-config.json`, or `~/.copilot/mcp-config.json` when `COPILOT_HOME` is unset. A workspace file is `.mcp.json` at the workspace root. The page marks that workspace destination experimental: it is offered when `chat.mcp.workspaceRootConfig.enabled` is on, and an existing `.mcp.json` stays available when the setting is off.
+
+The same page says `.vscode/mcp.json` and a profile `mcp.json` belong to the deprecated Local harness. They use a top-level `servers` object, and the Copilot harness does not read those files directly. The copy-paste below is the native Copilot file.
+
+```json
+{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"],
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+After a publish, `command` is `npx` and `args` is `["-y", "ssh-with-approval"]`.
+
+`tools` set to `["*"]` makes the server's tools available. The page says that field does not bypass tool approvals. Leave the approval prompt on for `ssh_approve` and `ssh_apply`. In a remote or Dev Container session, this user file is the one on the machine where the Copilot harness runs.
+
+Guided setup is Chat: Open Customizations, MCP Servers, Add Server, then Global > Copilot Global for the user file.
+
+## Claude Code
+
+Source: <https://code.claude.com/docs/en/mcp-quickstart>.
+
+A local server is stdio. The default `claude mcp add` scope is `local`, stored in `~/.claude.json` under the entry for the current project. `--scope user` stores it in the top-level `mcpServers` key of the same file, for every project. `--scope project` writes `.mcp.json` at the project root. On Windows, `~/.claude.json` is `%USERPROFILE%\.claude.json`. If `CLAUDE_CONFIG_DIR` is set, Claude Code reads `.claude.json` from that directory. It does not read `~/.claude/.mcp.json`, `~/.claude/mcp.json`, or the Claude Desktop config.
+
+`~/.claude.json` already holds other settings. Merge the `mcpServers` entry. Do not replace the file. `.mcp.json` can be the whole file when the project has no other servers:
+
+```json
+{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"]
+    }
+  }
+}
+```
+
+After a publish, `command` is `npx` and `args` is `["-y", "ssh-with-approval"]`.
+
+The user-scope command writes the global entry. Everything after `--` is the server command.
+
+```bash
+claude mcp add --scope user ssh-with-approval -- node /absolute/path/to/dist/index.js
+```
+
+Start a new session after editing `.mcp.json`. If Claude Code asks you to approve the server, approve the server entry. That prompt is for connecting the process. It is not a substitute for the later human yes on `ssh_approve` and `ssh_apply`. Do not add a permission rule that auto-allows those two tools.
+
+Claude Code on the web, and a cloud session that uses claude.ai connectors instead of this file, is not this local process.
+
+## Gemini CLI
+
+Sources: <https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md> and <https://google-gemini.github.io/gemini-cli/docs/get-started/configuration.html>.
+
+Gemini CLI reads `mcpServers` from `settings.json`. User scope is `~/.gemini/settings.json`. Project scope is `.gemini/settings.json` in the project root. `gemini mcp add` writes one of those files. Its default scope is `project`. Pass `-s user` for the home file. The default transport is stdio.
+
+Merge this object into the existing settings file:
+
+```json
+{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"]
+    }
+  }
+}
+```
+
+After a publish, `command` is `npx` and `args` is `["-y", "ssh-with-approval"]`.
+
+```bash
+gemini mcp add -s user ssh-with-approval node /absolute/path/to/dist/index.js
+```
+
+Do not pass `--trust`, and do not set `"trust": true`. The MCP server document says `trust: true` bypasses every tool-call confirmation for that server. Leave `ssh_approve` and `ssh_apply` on the normal confirmation. The same document strips ambient variables whose names look like passwords or keys before it starts the child. The account password is a `ssh_connect` argument, so it is not one of those variables. Do not write a passphrase into `settings.json`.
+
+### Gemini Code Assist
+
+The Code Assist agent-mode page, <https://developers.google.com/gemini-code-assist/docs/tools-agents/configure-tools-standard-enterprise>, says agent mode can use configured MCP servers and that mutating tool calls ask for permission unless a tool or server is set to always allow. The Code Assist tools page, <https://developers.google.com/gemini-code-assist/docs/tools-agents/configure-tools>, describes Agents & Tools for built-in tool authorization. Neither page publishes a config file path or the stdio fields for a custom local server. That detail is unverified. The `settings.json` block above is the Gemini CLI configuration. It is not documented here as the Code Assist IDE file.
+
+## TRAE
+
+Sources: <https://docs.trae.ai/ide/add-mcp-servers> and <https://docs.trae.ai/ide/model-context-protocol>.
+
+stdio runs locally. In the Agent window, open Settings, then MCP, and set the runtime environment to Local. Local servers are for local and worktree tasks. Cloud is a different runtime and is not this server.
+
+Add, then Create Manually, and paste:
+
+```json
+{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"]
+    }
+  }
+}
+```
+
+After a publish, `command` is `npx` and `args` is `["-y", "ssh-with-approval"]`.
+
+`command` is the executable name or its full path, and the page says that field must not contain spaces. Keep `node` or `npx` in `command` and put the script path in `args`. Leave `env` empty.
+
+For one project, turn on Enable Project MCP under Settings, then MCP, and write the same JSON to `.trae/mcp.json` at the project root. The manual page also has a Raw Config button that opens "the mcp.json file in TRAE". It does not publish that global file's absolute path. The project path `.trae/mcp.json` is the filesystem path the page states.
+
+## WorkBuddy
+
+Source: <https://www.workbuddy.ai/docs/enterprise/222639541654876160>. The Chinese page <https://www.workbuddy.ai/docs/zh/enterprise/222639541577281536> uses the same fields.
+
+STDIO talks to a local process. The recommended user file is `~/.codebuddy/.mcp.json`. The same page lists `~/.codebuddy/mcp.json` as deprecated and `~/.codebuddy.json` as legacy, and says a scope reads only the first file that exists. The recommended project file is `.mcp.json` at the project root. Create `~/.codebuddy/.mcp.json` when none of the user files exist yet.
+
+```json
+{
+  "mcpServers": {
+    "ssh-with-approval": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/dist/index.js"]
+    }
+  }
+}
+```
+
+After a publish, `command` is `npx` and `args` is `["-y", "ssh-with-approval"]`.
+
+If `command` is present and `type` is omitted, the page says the type is inferred as stdio. The stdio field table still lists `type` as required, so the block above includes it.
+
+Tool names are `mcp__ssh-with-approval__<tool>`. An allow rule runs a tool without a manual approval. Do not add `mcp__ssh-with-approval`, `mcp__ssh-with-approval__ssh_approve`, or `mcp__ssh-with-approval__ssh_apply` to `permissions.allow`. A project-scoped server still asks for approval the first time it connects. That connection prompt is separate from the later yes on `ssh_approve` and `ssh_apply`.
 
 ## Grok Bot
 

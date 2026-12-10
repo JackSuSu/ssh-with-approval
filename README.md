@@ -80,7 +80,7 @@ node dist/index.js
 
 ## Connect a local client
 
-Build first (`npm run build`). The package is not on npm. Point the client at `node` and the absolute path of `dist/index.js`. [docs/local-clients.md](docs/local-clients.md) has the copy-paste file or form for each client whose public docs were checked: Grok Build, Claude Desktop, ChatGPT desktop, Codex CLI, the Codex IDE extension, 豆包工作, 千问办公, DeepSeek Harness, Kimi Code, MiniMax Code, and Google Antigravity (App, IDE, and CLI).
+Build first (`npm run build`). The package is not on npm. Point the client at `node` and the absolute path of `dist/index.js`. [docs/local-clients.md](docs/local-clients.md) has the copy-paste file or form for each client whose public docs were checked: Grok Build, Claude Desktop, Codex CLI, the Codex IDE extension, 豆包工作, 千问办公, DeepSeek Harness, Kimi Code, MiniMax Code, Google Antigravity (App, IDE, and CLI), VS Code with GitHub Copilot, Claude Code, Gemini CLI, TRAE with the Local runtime, and WorkBuddy. The ChatGPT desktop app is conditional on that page, not supported. Gemini Code Assist's IDE config file is unverified there.
 
 Grok Build uses `~/.cursor/mcp.json` or `.cursor/mcp.json`:
 

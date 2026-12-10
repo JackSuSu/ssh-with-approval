@@ -24,6 +24,11 @@ describe("local client documentation", () => {
       "Kimi Code",
       "MiniMax Code",
       "Google Antigravity",
+      "VS Code with GitHub Copilot",
+      "Claude Code",
+      "Gemini CLI",
+      "TRAE",
+      "WorkBuddy",
     ];
     for (const name of clients) {
       assert.equal(doc.includes(name), true, name);
@@ -38,6 +43,11 @@ describe("local client documentation", () => {
       ".agents/mcp_config.json",
       "cordis.patch.yml",
       "/absolute/path/to/dist/index.js",
+      "~/.copilot/mcp-config.json",
+      "~/.claude.json",
+      "~/.gemini/settings.json",
+      ".trae/mcp.json",
+      "~/.codebuddy/.mcp.json",
     ];
     for (const path of paths) {
       assert.equal(doc.includes(path), true, path);
@@ -49,8 +59,14 @@ describe("local client documentation", () => {
     assert.equal(doc.includes("Ask mode"), true);
     assert.equal(doc.includes("human-input elicitation is unsupported"), true);
     assert.match(doc, /Antigravity Remote Agents[\s\S]{0,120}Unverified/);
-    assert.equal(doc.includes("Ordinary chat is unverified"), true);
+    assert.equal(doc.includes("Kimi Work"), false);
     assert.equal(doc.includes("stdio JSON import is unverified"), true);
+    const chatgpt = doc.split("\n").find((line) => line.startsWith("| ChatGPT desktop"));
+    assert.ok(chatgpt);
+    assert.match(chatgpt, /Conditional/);
+    assert.equal(chatgpt.includes("Supported"), false);
+    assert.equal(doc.includes("Gemini Code Assist IDE"), true);
+    assert.match(doc, /Gemini Code Assist IDE \| Unverified/);
   });
 
   it("keeps passwords and tokens out of the client examples", async () => {
