@@ -4,6 +4,8 @@
 
 SSH with Approval lets an assistant answer a person who is talking normally. The person says what they want. The assistant turns that into Linux commands, runs them on an open SSH session, and replies in plain language. “Help me check the server specs” comes back as “4 cores, 16GB memory, 128GB disk,” not a dump of commands.
 
+![Example: asking in plain language for a server's hardware specs, and the plain-language answer](assets/examples/hardware-check-en.png)
+
 There is no built-in scenario. The person may ask for anything in the chat.
 
 The tagline on the mark is **Approve before it runs**.
