@@ -12,9 +12,9 @@ function help(): void {
 ${TAGLINE}
 
 Usage:
-  ssh-with-approval              MCP server on stdio (Cursor on this machine)
-  ssh-with-approval stdio        MCP server on stdio
-  ssh-with-approval http         Streamable HTTP gateway on this machine
+  ssh-with-approval              MCP on stdio for a local client on this machine
+  ssh-with-approval stdio        MCP on stdio for a local client on this machine
+  ssh-with-approval http         Optional loopback HTTP. Not how clients connect.
 
 HTTP options:
   --host 127.0.0.1               Bind address. Default 127.0.0.1
@@ -29,7 +29,7 @@ Environment:
 Login for the skill is server IP, username, and password on ssh_connect.
 The password is kept in memory for that login. It is not written to the audit log or to disk.
 
-${PRODUCT_NAME} runs SSH in this process. It does not send private keys or session traffic to a vendor.
+${PRODUCT_NAME} runs SSH in this process. The product path is stdio on this computer. See docs/local-clients.md. It does not send private keys or session traffic to a vendor.
 `);
 }
 
