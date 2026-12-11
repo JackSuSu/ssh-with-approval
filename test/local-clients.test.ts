@@ -54,7 +54,9 @@ describe("local client documentation", () => {
     }
     assert.equal(doc.includes("agy mcp add"), true);
     assert.equal(doc.includes("npx -y ssh-with-approval"), true);
-    assert.equal(doc.includes("not published to npm"), true);
+    assert.equal(doc.includes("being prepared for npm publish"), true);
+    assert.equal(doc.includes("not published to npm"), false);
+    assert.equal(doc.includes("do not work against the public npm registry today"), true);
     assert.equal(doc.includes('approval_mode = "approve"'), true);
     assert.equal(doc.includes("Ask mode"), true);
     assert.equal(doc.includes("human-input elicitation is unsupported"), true);
@@ -111,6 +113,8 @@ describe("local client documentation", () => {
       assert.equal(section.includes("npm install"), true, name);
       assert.equal(section.includes("npm test"), true, name);
       assert.equal(section.includes("npm run build"), true, name);
+      assert.equal(section.includes("being prepared for npm publish"), true, name);
+      assert.equal(section.includes("not on npm"), false, name);
       assert.equal(section.includes("ssh_connect"), true, name);
       assert.equal(section.includes("ssh_approve"), true, name);
       assert.equal(section.includes("ssh_apply"), true, name);
@@ -148,7 +152,10 @@ describe("local client documentation", () => {
     const help = await text("src/index.ts");
     const marketplace = await text("templates/marketplace.md");
     assert.equal(readme.includes("docs/local-clients.md"), true);
-    assert.equal(readme.includes("not on npm"), true);
+    assert.equal(readme.includes("being prepared for npm publish"), true);
+    assert.equal(readme.includes("not on npm"), false);
+    assert.equal(readme.includes("does not work against the public npm registry today"), true);
+    assert.equal(readme.includes("git clone https://github.com/JackSuSu/ssh-with-approval.git"), true);
     assert.equal(readme.includes("expose HTTPS"), false);
     assert.equal(readme.includes("submit-a-plugin"), false);
     assert.equal(marketplace.includes("submit-a-plugin"), false);
