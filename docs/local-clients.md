@@ -12,7 +12,7 @@ npm test
 npm run build
 ```
 
-`node dist/index.js` is the server. The package name is `ssh-with-approval`, and `package.json` exposes that name as a bin. This package is not published to npm. Use the `node` command and an absolute path to `dist/index.js` from this checkout. The `npx -y ssh-with-approval` blocks later in this page are the same server after a future publish. They do not work against the public npm registry today.
+`node dist/index.js` is the server. The package name is `ssh-with-approval`, and `package.json` exposes that name as a bin. This package is being prepared for npm publish. Until that publish succeeds, install from a GitHub clone with `git clone`, `npm install`, `npm test`, and `npm run build`, then use the `node` command and an absolute path to `dist/index.js` from this checkout. The `npx -y ssh-with-approval` blocks later in this page are the same server after that publish succeeds. They do not work against the public npm registry today.
 
 Host-key checking stays on. Leave the client's approval prompt on for `ssh_approve` and `ssh_apply`. A client that auto-runs those two tools lets the model approve its own command.
 

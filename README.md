@@ -118,7 +118,7 @@ Obtain this checkout first. The install steps below work in this checkout.
 git clone https://github.com/JackSuSu/ssh-with-approval.git
 ```
 
-Each subsection below is one client: install, configure, then use. The support matrix, the sources, and the same configs are in [docs/local-clients.md](docs/local-clients.md). This package is not on npm. Every working command is `node` plus the absolute path to `dist/index.js` from this checkout. `npx -y ssh-with-approval` is only the shape after a future publish.
+Each subsection below is one client: install, configure, then use. The support matrix, the sources, and the same configs are in [docs/local-clients.md](docs/local-clients.md). This package is being prepared for npm publish. Until that publish succeeds, install from a GitHub clone with `git clone`, `npm install`, `npm test`, and `npm run build`, then start `node` with the absolute path to `dist/index.js` from this checkout. `npx -y ssh-with-approval` is the shape after that publish succeeds, and it does not work against the public npm registry today.
 
 Replace `/absolute/path/to/dist/index.js` with the real path. Do not put an account password in any config file. Leave the client's approval prompt on for `ssh_approve` and `ssh_apply`. A client that auto-runs those two tools lets the model approve its own command.
 
@@ -136,7 +136,7 @@ Source: <https://cursor.com/docs/context/mcp>. Hosted Cloud Agents do not read `
 #### Install
 
 1. Install Node.js 20 or newer on this computer.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm, so Grok Build must start `node` with the absolute path to `dist/index.js`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so Grok Build must start `node` with the absolute path to `dist/index.js`.
 3. Install Grok Build. A local stdio test in Grok Build already passed for this server.
 4. Optional: copy `skills/ssh-with-approval` to `~/.cursor/skills/ssh-with-approval`.
 
@@ -174,7 +174,7 @@ Sources: <https://modelcontextprotocol.io/docs/develop/connect-local-servers> an
 #### Install
 
 1. Install Node.js 20 or newer. The current guide also says to install Claude Desktop and to check for updates from the Claude menu.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm, so Claude Desktop must start `node` with the absolute path to `dist/index.js`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so Claude Desktop must start `node` with the absolute path to `dist/index.js`.
 
 #### Configure
 
@@ -215,7 +215,7 @@ Source: <https://learn.chatgpt.com/docs/extend/mcp>.
 #### Install
 
 1. Install Node.js 20 or newer, and install Codex CLI.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm, so Codex must start `node` with the absolute path to `dist/index.js`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so Codex must start `node` with the absolute path to `dist/index.js`.
 
 #### Configure
 
@@ -254,7 +254,7 @@ Source: <https://learn.chatgpt.com/docs/extend/mcp>. It shares `~/.codex/config.
 #### Install
 
 1. Install Node.js 20 or newer, and install the Codex IDE extension.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm. Use the same `node` path as Codex CLI.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish. Use the same `node` path as Codex CLI.
 
 #### Configure
 
@@ -276,7 +276,7 @@ Source: <https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins>. 
 #### Install
 
 1. Install Node.js 20 or newer, and install the 豆包工作 client.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm. The form starts `node` with the absolute path to `dist/index.js`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish. The form starts `node` with the absolute path to `dist/index.js`.
 
 #### Configure
 
@@ -301,7 +301,7 @@ Source: <https://qwenwork.cn/docs/features/connectors>. This is the 千问办公
 
 1. Install Node.js. The page names Node.js as a local runtime for STDIO. This server needs Node.js 20 or newer.
 2. Install the 千问办公 desktop client.
-3. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+3. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -324,7 +324,7 @@ The product page <https://www.deepseek.com/harness/> does not print an MCP confi
 #### Install
 
 1. Install Node.js 20 or newer, and install DeepSeek Harness.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm. The patch starts `node` with the absolute path to `dist/index.js`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish. The patch starts `node` with the absolute path to `dist/index.js`.
 
 #### Configure
 
@@ -361,7 +361,7 @@ Sources: <https://www.kimi.com/code/docs/kimi-code-desktop/settings-and-extensio
 #### Install
 
 1. Install Node.js 20 or newer, and install Kimi Code desktop. It uses the same MCP file as the CLI.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -395,7 +395,7 @@ Source: <https://code.minimax.io/docs/code/agents/mcp>.
 #### Install
 
 1. Install Node.js 20 or newer, and install MiniMax Code.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -432,7 +432,7 @@ Source: <https://antigravity.google/docs/mcp/>. This section is the App, the IDE
 #### Install
 
 1. Install Node.js 20 or newer, and install the Antigravity App, IDE, or CLI you will use.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm. `command` is `node` and the script path is in `args`.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish. `command` is `node` and the script path is in `args`.
 
 #### Configure
 
@@ -468,7 +468,7 @@ Source: <https://code.visualstudio.com/docs/agents/reference/mcp-configuration>.
 #### Install
 
 1. Install Node.js 20 or newer, VS Code, and GitHub Copilot.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -505,7 +505,7 @@ Source: <https://code.claude.com/docs/en/mcp-quickstart>.
 #### Install
 
 1. Install Node.js 20 or newer, and install Claude Code.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -541,7 +541,7 @@ Sources: <https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-s
 #### Install
 
 1. Install Node.js 20 or newer, and install Gemini CLI.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -576,7 +576,7 @@ Sources: <https://docs.trae.ai/ide/add-mcp-servers> and <https://docs.trae.ai/id
 
 1. Install Node.js 20 or newer. The page expects NPX or a local executable for a local server.
 2. Install TRAE.
-3. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+3. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
@@ -612,7 +612,7 @@ Source: <https://www.workbuddy.ai/docs/enterprise/222639541654876160>.
 #### Install
 
 1. Install Node.js 20 or newer, and install WorkBuddy.
-2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is not on npm.
+2. In this checkout run `npm install`, `npm test`, and `npm run build`. The package is being prepared for npm publish, so start `node` with the absolute path to `dist/index.js` from this checkout.
 
 #### Configure
 
